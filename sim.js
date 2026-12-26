@@ -1,45 +1,45 @@
 // The whole game without any drawing: plain data in, plain data out, plus a list of events for sound and effects.
 // A block is never created or lost. It is in a hill, on the ground, on someone's back, or in the tower.
 
-import { QUESTS, questOffer, startQuest, stepQuest, swingBat } from './quests.js';
+import { PERK, QUESTS, questOffer, startQuest, stepQuest, swingBat } from './quests.js';
 
 export const KINDS = [
-  { name: 'ground', hp: 2, value: 1 },
-  { name: 'stone', hp: 10, value: 3 },
-  { name: 'gold', hp: 48, value: 8 },
-  { name: 'crystal', hp: 170, value: 18 },
-  { name: 'cursed', hp: 14, value: 10 },
-  { name: 'leaves', hp: 1.5, value: 1 },
-  { name: 'wood', hp: 7, value: 2 },
-  { name: 'water', hp: 5, value: 3 },
-  { name: 'air', hp: 16, value: 5 },
-  { name: 'lava', hp: 80, value: 12 },
-  { name: 'ice', hp: 30, value: 6 },
+  { name: 'ground', hp: 2.4, value: 1 },
+  { name: 'stone', hp: 14, value: 3 },
+  { name: 'gold', hp: 66, value: 8 },
+  { name: 'crystal', hp: 210, value: 18 },
+  { name: 'cursed', hp: 18, value: 10 },
+  { name: 'leaves', hp: 1.8, value: 1 },
+  { name: 'wood', hp: 10, value: 2 },
+  { name: 'water', hp: 8, value: 3 },
+  { name: 'air', hp: 24, value: 5 },
+  { name: 'lava', hp: 105, value: 12 },
+  { name: 'ice', hp: 42, value: 6 },
 ];
 export const [GROUND, STONE, GOLD, CRYSTAL, CURSED, LEAVES, WOOD, WATER, AIR, LAVA, ICE] = KINDS.keys();
 
 export const TOOLS = [
   { name: 'Bare hands', power: 1 },
-  { name: 'Teaspoon', power: 2.2 },
-  { name: 'Chappal', power: 4.5 },
-  { name: 'Frying pan', power: 9 },
-  { name: 'Shovel', power: 19 },
-  { name: 'Pickaxe', power: 42 },
-  { name: 'Giant rolling pin', power: 95 },
-  { name: 'Borrowed hand', power: 220 },
+  { name: 'Teaspoon', power: 1.8 },
+  { name: 'Chappal', power: 3.2 },
+  { name: 'Frying pan', power: 5.6 },
+  { name: 'Shovel', power: 9.4 },
+  { name: 'Pickaxe', power: 16 },
+  { name: 'Giant rolling pin', power: 27 },
+  { name: 'Borrowed hand', power: 48 },
 ];
 export const RIDES = ['Old chappals', 'New slippers', 'Running shoes', 'Bicycle', 'Scooter', 'Scooter, no brakes'];
 
 const TRACKS = {
-  tool: { costs: [10, 45, 140, 380, 850, 1600, 2700] },
-  belly: { values: [3, 6, 10, 16, 25, 38, 56, 80], costs: [8, 35, 110, 280, 620, 1250, 2300] },
-  shoes: { values: [5.8, 7.2, 8.8, 11, 14.5, 18], costs: [20, 80, 260, 700, 1500] },
-  crew: { values: [1, 2, 3, 4, 5, 7, 9], costs: [40, 120, 280, 560, 1000, 1700] },
-  porter: { values: [0, 1, 2, 3, 4], costs: [60, 220, 620, 1400] },
-  hands: { values: [10, 13, 16, 20], costs: [4, 9, 16], dust: true },
-  wind: { values: [0, 3, 5, 8], costs: [5, 10, 17], dust: true },
-  many: { values: [0, 3, 5, 7], costs: [6, 12, 20], dust: true },
-  slam: { values: [2.4, 3, 3.6, 4.3, 5], costs: [2, 5, 10, 16], dust: true },
+  tool: { costs: [10, 60, 220, 700, 1900, 4600, 9500] },
+  belly: { values: [3, 5, 8, 12, 17, 24, 33, 45], costs: [8, 45, 170, 480, 1200, 2700, 5200] },
+  shoes: { values: [5.8, 6.8, 8, 9.6, 12, 14.5], costs: [20, 120, 480, 1500, 3600] },
+  crew: { values: [0.5, 0.8, 1.1, 1.5, 2, 2.6, 3.3], costs: [40, 180, 520, 1300, 3000, 6500] },
+  porter: { values: [0, 1, 2, 3, 4], costs: [70, 350, 1200, 3200] },
+  hands: { values: [10, 13, 16, 20], costs: [5, 14, 28], dust: true },
+  wind: { values: [0, 2, 3, 4.5], costs: [6, 16, 30], dust: true },
+  many: { values: [0, 3, 4, 5], costs: [8, 18, 34], dust: true },
+  slam: { values: [2.4, 3, 3.6, 4.3, 5], costs: [3, 8, 16, 28], dust: true },
 };
 export const stat = (g, id) => TRACKS[id].values[g.levels[id]];
 export const nextStat = (g, id) => TRACKS[id].values[g.levels[id] + 1];
@@ -53,13 +53,13 @@ export const TOWER = { x: 0, z: -21, ring: 24, block: 0.8, r: 0.4 / Math.tan(Mat
 export const DROP = { x: 0, z: -13.5, r: 3.4 };
 export const PEEK = { x: -5.6, z: -17, r: 1.7 }; // the little window into the tower
 export const HILLS = [ // layers: how deep each material starts, from 0 at the skin to 1 at the heart
-  { name: 'The Old Hump', x: 26, z: -22, r: 7.5, h: 8, layers: [[0, GROUND], [0.32, STONE]], cursed: 0.015 },
-  { name: 'The Grandfather Tree', x: -31, z: 5, r: 6.5, h: 10, layers: [[0, LEAVES], [0.36, WOOD]], cursed: 0.01 },
-  { name: 'The Standing Wave', x: 65, z: 36, r: 6, h: 8, layers: [[0, WATER], [0.5, ICE]], cursed: 0.02 },
-  { name: 'Goldback Ridge', x: 64, z: -2, r: 8, h: 9, layers: [[0, STONE], [0.36, GOLD]], cursed: 0.025 },
-  { name: 'The Cloud Heap', x: -62, z: 42, r: 6.5, h: 7, layers: [[0, AIR]], cursed: 0.02 },
-  { name: 'Auntie\'s Stove', x: 5, z: -62, r: 7, h: 9, layers: [[0, STONE], [0.22, LAVA]], cursed: 0.03 },
-  { name: 'The Glass Spire', x: -62, z: -44, r: 6.3, h: 13, layers: [[0, STONE], [0.12, ICE], [0.42, CRYSTAL]], cursed: 0.06, steep: 0.8 },
+  { name: 'The Old Hump', x: 27, z: -23, r: 8.5, h: 11.5, layers: [[0, GROUND], [0.32, STONE]], cursed: 0.015 },
+  { name: 'The Grandfather Tree', x: -32, z: 5, r: 7.5, h: 15, layers: [[0, LEAVES], [0.36, WOOD]], cursed: 0.01 },
+  { name: 'The Standing Wave', x: 66, z: 36, r: 7, h: 13, layers: [[0, WATER], [0.5, ICE]], cursed: 0.02 },
+  { name: 'Goldback Ridge', x: 65, z: -2, r: 9, h: 14, layers: [[0, STONE], [0.36, GOLD]], cursed: 0.025 },
+  { name: 'The Cloud Heap', x: -62, z: 42, r: 7.5, h: 12, layers: [[0, AIR]], cursed: 0.02 },
+  { name: 'Auntie\'s Stove', x: 5, z: -62, r: 8, h: 14, layers: [[0, STONE], [0.22, LAVA]], cursed: 0.03 },
+  { name: 'The Glass Spire', x: -61, z: -43, r: 7.3, h: 19, layers: [[0, STONE], [0.12, ICE], [0.42, CRYSTAL]], cursed: 0.06, steep: 0.8 },
 ];
 export const LAKE = { x: 42, z: 44, r: 13 };
 export const FARM = { x: -36, z: 34, r: 14 };
@@ -72,6 +72,7 @@ export const PADS = [
 ];
 export const SPOTS = { tea: { x: 20, z: 17, r: 2.4 }, fish: { x: 30.5, z: 35.5, r: 2 } };
 export const STONES = [[9, -34], [47, -26], [78, 14], [62, 58], [-8, 62], [-66, 12], [-74, -30]].map(([x, z]) => ({ x, z }));
+export const HAUNT = { x: -58, z: -40, r: 30 }; // the haunted wood
 export const PATHS = [
   [[0, -10], [0, -2], [0, 9], [-1, 16]], [[-17, -1], [17, -1]], [[0, -10], [8, -12], [17, -15]],
   [[14, -1], [28, -6], [44, -5], [55, -3]], [[0, 9], [11, 14], [20, 16], [28, 27], [30.5, 35]],
@@ -131,8 +132,8 @@ export const FISH = [
 export const PACTS = ['hands', 'wind', 'many'];
 export const pactLength = (g, id) => (id === 'hands' ? stat(g, 'hands') : id === 'wind' ? 9 : 14);
 
-const SWING = 0.42;
-export const SLAM_WAIT = 3.2;
+const SWING = 0.54;
+export const slamWait = (g) => (has(g, 'whistle') ? 1.6 : 3.2);
 
 // Every column of every hill, in one list. The places never change; only the blocks do.
 export const COLUMNS = HILLS.flatMap((hill, h) => {
@@ -160,7 +161,7 @@ export function newGame(seed = 1, loop = 0) {
     crew: [], porters: [], ghosts: [], chickens: [],
     murmur: 0, need: 40, pact: 'hands', active: null, left: 0, reap: 0, debt: 0, collector: null,
     tea: null, teaLeft: 0, cups: 0, line: null, book: FISH.map(() => 0), read: [],
-    wish: null, wishWait: 60, haunt: 40, done: false, caught: 0, mine: 0, share: 0, shift: 0, rank: 99, title: 0, quest: null, helped: [], offer: null, events: [],
+    wish: null, wishWait: 60, haunt: 40, done: false, caught: 0, mine: 0, share: 0, shift: 0, rank: 99, title: 0, quest: null, helped: [], chapter: 0, swings: 0, pal: null, offer: null, events: [],
   };
   for (const at of COLUMNS) {
     const hill = HILLS[at.hill];
@@ -185,9 +186,9 @@ const perks = (g) => 1 + g.book.filter((n) => n > 0).length * 0.05; // each new 
 const bonus = (g) => 1 + g.loop * 0.5;
 const hatch = (g) => ({ x: FARM.x + between(g, -9, 9), z: FARM.z + between(g, -9, 9), a: between(g, 0, 6.3), wait: 0 });
 const drinking = (g, tea) => g.teaLeft > 0 && g.tea === tea;
-export const capacity = (g) => stat(g, 'belly') * (g.active === 'hands' ? 3 : 1);
+export const capacity = (g) => Math.ceil(stat(g, 'belly') * (has(g, 'curry') ? 1.25 : 1)) * (g.active === 'hands' ? 3 : 1);
 export const power = (g) => TOOLS[g.levels.tool].power * bonus(g) * (g.active === 'hands' ? 4 : 1) * (drinking(g, 0) ? 2 : 1);
-export const pace = (g) => stat(g, 'shoes') * (drinking(g, 1) ? 1.4 : 1) * (g.active === 'hands' ? 1.15 : 1);
+export const pace = (g) => stat(g, 'shoes') * (drinking(g, 1) ? 1.4 : 1) * (has(g, 'kite') ? 1.2 : 1) * (g.active === 'hands' ? 1.15 : 1);
 export const hillLeft = (g, h) => { let n = 0; for (let i = RANGE[h][0]; i < RANGE[h][1]; i++) n += g.columns[i].length; return n; };
 
 // Blocks go round and round. Every other ring is turned half a block, like bricks.
@@ -197,10 +198,21 @@ export function towerSlot(i) {
 }
 export const towerHeight = (g) => Math.ceil(g.tower.length / TOWER.ring) * TOWER.block;
 
+// ---------- The story, told as the tower grows ----------
+export const CHAPTERS = [
+  { from: 0, name: 'A Job Is a Job', text: 'A boy is building a tower. The whole village is helping in its sleep. You only came out for milk.' },
+  { from: 0.1, name: 'The Neighbours Wake', text: 'Digging shakes something loose. One by one, people are remembering their own names.' },
+  { from: 0.24, name: 'The Wood That Listens', text: 'In the west, the haunted wood has started to glow. The old people will not look at it.' },
+  { from: 0.42, name: 'The Boy Without a Shadow', text: 'Look at the ground under him, at noon. There is nothing there.' },
+  { from: 0.6, name: 'What the Hills Were For', text: 'Nobody piles up seven hills by accident. They were put there to keep something quiet.' },
+  { from: 0.8, name: 'One More Block', text: 'The humming is louder now. It does not sound angry. It sounds like somebody waiting at a door.' },
+];
+export const has = (g, perk) => g.helped.includes(PERK[perk]);
+
 // ---------- One uncle among many ----------
 export const NAMES = ['Kamala', 'Bunty', 'Mr. Iyer', 'Pinky', 'Old Pandit', 'Farida', 'Gopal', 'Sunita', 'Bittu', 'Mrs. D\'Souza', 'Raju', 'Lakshmi', 'Harpreet', 'Chintu', 'Meena', 'Coach Sharma', 'Zoya', 'Mohan', 'Dolly', 'The Postman', 'Guddi', 'Salim', 'Rekha', 'The Other Raju', 'Anjali', 'Dr. Bose', 'Kaka', 'Babloo'];
-export const TITLES = [[0, 'New hand'], [40, 'Regular'], [130, 'Reliable'], [300, 'Senior uncle'], [600, 'Shift leader'], [1000, 'Deputy head of lifting'], [1500, 'Legend of the village']];
-export const crewSize = (g) => Math.min(NAMES.length, 10 + Math.floor((g.tower.length / g.total) * 26));
+export const TITLES = [[0, 'New hand'], [40, 'Regular'], [150, 'Reliable'], [400, 'Senior uncle'], [850, 'Shift leader'], [1500, 'Deputy head of lifting'], [2300, 'Legend of the village']];
+export const crewSize = (g) => Math.min(NAMES.length, 8 + Math.floor((g.tower.length / g.total) * 20) + (has(g, 'friends') ? 3 : 0));
 export const rankOf = (g) => 1 + g.crew.filter((h) => h.count > g.mine).length;
 
 const edge = (p, c) => Math.hypot(Math.max(0, Math.abs(p.x - c.x) - 0.5), Math.max(0, Math.abs(p.z - c.z) - 0.5));
@@ -257,7 +269,7 @@ function ghost(g, x, z) {
 }
 
 function charge(g, amount) {
-  if (!g.active && !g.collector) g.murmur = Math.min(g.need, g.murmur + amount);
+  if (!g.active && !g.collector) g.murmur = Math.min(g.need, g.murmur + amount * (has(g, 'song') ? 2 : 1));
 }
 
 function earn(g, amount, x, z, y = 2) {
@@ -277,7 +289,7 @@ function place(g, kind, from, counts) { // counts: the uncle dug it himself
     g.wish.left--;
     if (counts) g.wish.mine++;
     if (g.wish.left <= 0) {
-      earn(g, KINDS[kind].value * (g.wish.size * 0.5 + g.wish.mine * 2), DROP.x, DROP.z, 4);
+      earn(g, KINDS[kind].value * (g.wish.size * 0.5 + g.wish.mine * 2) * (has(g, 'shadow') ? 3 : 1), DROP.x, DROP.z, 4);
       charge(g, g.need * 0.3);
       g.events.push({ type: 'wishDone', mine: g.wish.mine, size: g.wish.size });
       g.wish = null;
@@ -344,7 +356,7 @@ export function step(g, input, dt) {
 
   if (input.slam && u.wait === 0 && u.slam === 0 && u.stun === 0) {
     u.slam = 0.55;
-    u.wait = SLAM_WAIT;
+    u.wait = slamWait(g);
     g.events.push({ type: 'jump' });
   }
   if (u.slam > 0) {
@@ -356,11 +368,13 @@ export function step(g, input, dt) {
   // Swinging happens by itself whenever a block is in reach and there is room on the belly.
   u.swing = Math.max(0, u.swing - dt * (g.active === 'hands' ? 1.6 : 1));
   if (u.swing === 0 && u.slam === 0 && u.stun === 0 && g.stack.length < capacity(g)) {
-    const hit = strike(g, power(g), 1.35, 1);
+    const six = has(g, 'bat') && g.swings % 8 === 7;
+    const hit = six ? strike(g, power(g) * 8, 2.6, 1.4) : strike(g, power(g), 1.35, 1);
     if (hit) {
       u.swing = SWING;
       if (!u.moving) u.face = Math.atan2(hit.x - u.x, hit.z - u.z);
-      g.events.push({ type: 'swing', ...hit });
+      g.swings++;
+      g.events.push({ type: 'swing', ...hit, six });
     }
   }
 
@@ -378,15 +392,32 @@ export function step(g, input, dt) {
   spirits(g, dt);
   chickens(g, dt);
   wishes(g, dt);
-  stepQuest(g, dt, random, (q) => { earn(g, q.pay * (g.levels.tool + 1), g.uncle.x, g.uncle.z, 4); find(g, q.dust ?? 3, g.uncle.x, g.uncle.z); });
+  stepQuest(g, dt, random, (q, i) => { if (i === PERK.letters) { g.debt = 0; g.collector = null; } earn(g, q.pay * (g.levels.tool + 1), g.uncle.x, g.uncle.z, 4); find(g, q.dust ?? 3, g.uncle.x, g.uncle.z); });
   if (g.offer?.type === 'bat' && !g.quest?.ball) g.offer = null; // the match has just ended
   if (g.quest && QUESTS[g.quest.i].of === 'bust' && g.ghosts.length < 2) { const a = between(g, 0, 6.28); ghost(g, g.uncle.x + Math.sin(a) * 9, g.uncle.z + Math.cos(a) * 9); }
+
+  pal(g, dt);
+  while (CHAPTERS[g.chapter + 1]?.from <= g.tower.length / g.total) { g.chapter++; earn(g, 15 * g.chapter * (g.levels.tool + 1), u.x, u.z, 4); g.events.push({ type: 'chapter', chapter: g.chapter }); }
 
   if (g.tower.length === g.total) {
     g.done = true;
     g.events.push({ type: 'done', truth: g.read.length === STONES.length });
   }
   return g.events;
+}
+
+// The smallest spirit floats beside the uncle and knocks blocks loose for him.
+function pal(g, dt) {
+  if (!has(g, 'ghost')) return;
+  const u = g.uncle, p = (g.pal ??= { x: u.x - 2, z: u.z, work: 0 });
+  const spot = columnsNear(g, u, 4)[0], busy = spot && g.stack.length < capacity(g);
+  const to = busy ? COLUMNS[spot.index] : { x: u.x - Math.sin(u.face) * 2.2, z: u.z - Math.cos(u.face) * 2.2 }, d = dist(p, to);
+  if (d > (busy ? 1.2 : 0.4)) { const go = Math.min(d, (pace(g) + 2) * dt); p.x += ((to.x - p.x) / d) * go; p.z += ((to.z - p.z) / d) * go; }
+  if (!busy || (p.work += dt) < 1.1) return;
+  p.work = 0;
+  const top = g.columns[spot.index].at(-1);
+  g.events.push({ type: 'palled', x: to.x, z: to.z, y: g.columns[spot.index].length, kind: top.kind });
+  if ((top.hp -= power(g) * 1.2) <= 0.001) knock(g, spot.index, u);
 }
 
 function land(g, u) {
@@ -411,7 +442,7 @@ function land(g, u) {
 }
 
 function tumble(g, dt) { // loose blocks fall, then hop onto the belly if there is room
-  const u = g.uncle, pull = g.active === 'hands' || drinking(g, 2) ? 9 : 3;
+  const u = g.uncle, pull = g.active === 'hands' || drinking(g, 2) ? 9 : has(g, 'hen') ? 6 : 3;
   g.loose = g.loose.filter((b) => {
     b.age += dt;
     if (g.stack.length < capacity(g) && b.age > 0.45 && dist(b, u) < pull && u.stun === 0) {
@@ -499,20 +530,20 @@ const stroll = (g, h, goal, speed, dt) => {
 };
 // Some neighbours are simply better at this than others.
 export const talent = (name) => [3, 1, 2, 1, 1, 3.5, 2, 1, 1, 4.5, 1, 2.5][name % 12];
-const PAST = [610, 24, 300, 60, 95, 820, 410, 40, 15, 1150, 75, 520, 180, 8, 240, 700, 33, 130, 360, 980, 50, 210, 460, 20, 155, 270, 110, 5]; // blocks each of them had carried before the uncle turned up
+const PAST = [1159, 46, 570, 114, 180, 1558, 779, 76, 28, 2185, 142, 988, 342, 15, 456, 1330, 63, 247, 684, 1862, 95, 399, 874, 38, 294, 513, 209, 10]; // blocks each of them had carried before the uncle turned up
 export const crewLoad = (g, name) => Math.max(1, Math.round(stat(g, 'crew') * talent(name)));
-export const portLoad = (g) => 4 + Math.ceil(stat(g, 'belly') / 3);
+export const portLoad = (g) => 3 + Math.ceil(stat(g, 'belly') / 4);
 const TOPS = (g, h, kind) => { for (let i = RANGE[h][0]; i < RANGE[h][1]; i++) if (g.columns[i].at(-1)?.kind === kind) return true; return false; };
 
 function helpers(g, dt) {
-  const quick = 4.6 + g.levels.crew * 0.35;
+  const quick = 2.7 + g.levels.crew * 0.25; // they are asleep
   while (g.crew.length < crewSize(g)) {
     const name = g.crew.length;
     g.crew.push({ name, count: PAST[name], x: -15 + (name % 8) * 4, z: 11 + (name % 3), state: 'go', target: -1, work: 0, load: [] });
     if (g.time > 1) g.events.push({ type: 'woken', name });
   }
-  while (g.porters.length < g.levels.porter) g.porters.push({ x: 14, z: -1, load: [] });
-  const muscle = 1.3 * 1.75 ** g.levels.crew * (1 + (g.tower.length / g.total) * 5) * bonus(g);
+  while (g.porters.length < g.levels.porter + has(g, 'goat')) g.porters.push({ x: 14, z: -1, load: [], goat: has(g, 'goat') && !g.porters.some((h) => h.goat) });
+  const muscle = 0.26 * 1.7 ** g.levels.crew * (1 + (g.tower.length / g.total) * 2) * bonus(g);
 
   g.crew.forEach((h) => {
     h.moving = false;
@@ -543,7 +574,7 @@ function helpers(g, dt) {
     if (h.state === 'go') {
       if (dist(h, COLUMNS[h.target]) > 1.4) { stroll(g, h, COLUMNS[h.target], quick, dt); return; }
       h.state = 'work';
-      h.work = 0.4 + (0.5 + g.columns[h.target].at(-1).hp / muscle) / talent(h.name);
+      h.work = 1.6 + (2 + g.columns[h.target].at(-1).hp / muscle) / talent(h.name);
     }
     if ((h.work -= dt) > 0) return;
     const { kind } = g.columns[h.target].pop();
@@ -581,7 +612,7 @@ function murmur(g, input, dt) {
     g.reap = 0;
     g.murmur = 0;
     g.need = Math.min(260, Math.round(g.need * 1.25));
-    g.debt++;
+    if (!has(g, 'letters')) g.debt++;
     g.events.push({ type: 'pact', pact: g.active, debt: g.debt });
   }
   if (!g.active) return;
@@ -589,7 +620,7 @@ function murmur(g, input, dt) {
   // Wind takes blocks from whichever hill is nearest. Many sends shadows to dig around the uncle.
   const u = g.uncle;
   if (g.active === 'wind' || g.active === 'many') {
-    g.reap += dt * (g.active === 'wind' ? stat(g, 'wind') : stat(g, 'many') * 1.6);
+    g.reap += dt * (g.active === 'wind' ? stat(g, 'wind') : stat(g, 'many') * 0.9);
     while (g.reap >= 1) {
       g.reap--;
       let pick = -1;
@@ -616,10 +647,11 @@ function murmur(g, input, dt) {
 }
 
 function bust(g, s) {
-  find(g, 1, s.x, s.z);
+  find(g, inWood(s) && has(g, 'lamps') ? 2 : 1, s.x, s.z);
   charge(g, 4);
   g.events.push({ type: 'bust', x: s.x, z: s.z });
 }
+export const inWood = (p) => dist(p, HAUNT) < HAUNT.r;
 
 function spill(g, share) {
   const u = g.uncle, drop = Math.ceil(g.stack.length * share);
@@ -628,23 +660,32 @@ function spill(g, share) {
 }
 
 function spirits(g, dt) {
-  const u = g.uncle, hidden = drinking(g, 2);
-  if (g.tower.length > g.total * 0.1 && (g.haunt -= dt) <= 0) {
-    g.haunt = between(g, 26, 44) / (1 + g.debt * 0.5);
-    const a = between(g, 0, 6.28);
-    ghost(g, u.x + Math.sin(a) * 13, u.z + Math.cos(a) * 13);
+  const u = g.uncle, hidden = drinking(g, 2), kind = has(g, 'lamps');
+  // Spirits live in the wood and mostly mind their own business. Elsewhere they are rare.
+  if (g.chapter > 0 && (g.haunt -= dt) <= 0) {
+    const home = inWood(u) || dist(u, HAUNT) < 45, a = between(g, 0, 6.28);
+    g.haunt = home ? 5 : between(g, 70, 110) / (1 + g.debt * 0.3);
+    if (!home) ghost(g, u.x + Math.sin(a) * 13, u.z + Math.cos(a) * 13);
+    else if (g.ghosts.length < 5) { const r = between(g, 12, HAUNT.r - 6); g.ghosts.push({ x: HAUNT.x + Math.sin(a) * r, z: HAUNT.z + Math.cos(a) * r, age: 0, calm: true, a }); }
   }
   g.ghosts = g.ghosts.filter((s) => {
     s.age += dt;
     if (s.age < 1) return true;
     const d = dist(s, u);
-    if (hidden) return s.age < 45;
-    const speed = Math.min(5.2, 3.6 + g.debt * 0.4 + s.age * 0.05) * dt;
+    if (s.calm) { // drifting about, until somebody comes too close
+      s.a += between(g, -1.5, 1.5) * dt;
+      if (dist(s, HAUNT) > HAUNT.r - 4) s.a = Math.atan2(HAUNT.x - s.x, HAUNT.z - s.z);
+      s.x += Math.sin(s.a) * 1.1 * dt; s.z += Math.cos(s.a) * 1.1 * dt;
+      if (d < 5 && !kind && !hidden) { s.calm = false; s.age = 1; }
+      return d < 60;
+    }
+    if (hidden) return s.age < 30;
+    const speed = Math.min(4.6, 3 + g.debt * 0.4 + s.age * 0.05) * dt;
     s.x += ((u.x - s.x) / (d || 1)) * speed;
     s.z += ((u.z - s.z) / (d || 1)) * speed;
-    if (d > 0.9 || u.slam > 0) return s.age < 45;
-    u.stun = 0.7;
-    g.events.push({ type: 'spooked', drop: spill(g, 0.5) });
+    if (d > 0.9 || u.slam > 0) return s.age < 30;
+    u.stun = 0.6;
+    g.events.push({ type: 'spooked', drop: spill(g, 0.34) });
     return false;
   });
 
@@ -653,19 +694,19 @@ function spirits(g, dt) {
   if (c.rise > 0) { c.rise -= dt; return; }
   if (c.daze > 0) { c.daze -= dt; return; }
   const d = dist(c, u);
-  const speed = Math.min(6.5, 4 + (3 - c.hp) * 0.6) * dt;
+  const speed = (3.3 + (3 - c.hp) * 0.5) * dt;
   c.x += ((u.x - c.x) / (d || 1)) * speed;
   c.z += ((u.z - c.z) / (d || 1)) * speed;
-  if ((c.bored += dt) > 14) { // ignored for too long, it collects from the tower instead
+  if ((c.bored += dt) > 22) { // ignored for too long, it collects from the tower instead
     c.bored = 0;
-    const taken = Math.min(12, g.tower.length);
+    const taken = Math.min(6, g.tower.length);
     for (let i = 0; i < taken; i++) toss(g, g.tower.pop(), TOWER.x + between(g, -3, 3), 3, TOWER.z + 5, between(g, -1, 1), 5, between(g, 3, 7));
     g.events.push({ type: 'collected', taken });
   }
   if (d < 1.8 && u.slam === 0 && u.stun === 0) {
     u.stun = 0.9;
-    c.daze = 2;
-    g.events.push({ type: 'spooked', drop: spill(g, 1) });
+    c.daze = 2.4;
+    g.events.push({ type: 'spooked', drop: spill(g, 0.5) });
   }
 }
 
@@ -696,9 +737,10 @@ function chickens(g, dt) {
   });
 }
 
-function wishes(g, dt) {
+function wishes(g, dt) { // orders are never late. They are only finished, or not finished yet.
   if (g.wish) {
-    if ((g.wish.time -= dt) <= 0) { g.wish = null; g.wishWait = 50; g.events.push({ type: 'wishFailed' }); }
+    if (g.columns.some((c) => c.some((b) => b.kind === g.wish.kind)) || [...g.crew, ...g.porters].some((h) => h.load.includes(g.wish.kind)) || g.stack.includes(g.wish.kind) || g.loose.some((b) => b.kind === g.wish.kind)) return;
+    g.wish = null; // the island has run out of it
     return;
   }
   if ((g.wishWait -= dt) > 0) return;
@@ -709,7 +751,7 @@ function wishes(g, dt) {
   g.wishWait = 8;
   if (!kinds.length) return;
   const kind = kinds[Math.floor(random(g) * kinds.length)];
-  const size = Math.min(20 + g.levels.belly * 6, top.get(kind));
-  g.wish = { kind, size, left: size, mine: 0, time: 90 };
+  const size = Math.min(16 + g.levels.belly * 5, top.get(kind));
+  g.wish = { kind, size, left: size, mine: 0 };
   g.events.push({ type: 'wish', ...g.wish });
 }

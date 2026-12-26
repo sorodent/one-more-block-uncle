@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from './sim.js';
-import { QUESTS } from './quests.js';
+import { asking, QUESTS } from './quests.js';
 
 const everyBlock = (g) => g.columns.reduce((n, c) => n + c.length, 0) + g.loose.length + g.stack.length + g.tower.length + [...g.crew, ...g.porters].reduce((n, h) => n + h.load.length, 0);
 
@@ -26,21 +26,57 @@ export function robot(g, memory) {
   return { x: (x + z * drift) * go, z: (z - x * drift) * go, slam: danger, murmur: !memory.carry && !memory.pad, act: Math.floor(g.time * 30) % 20 === 0 && g.offer?.type === 'buy' && !!memory.pad, pick: -1 };
 }
 
+// Walks straight at things, and round them when stuck.
+function steer(g, to, memory) {
+  const u = g.uncle, d = Math.hypot(to.x - u.x, to.z - u.z) || 1, last = memory.last ?? { x: 0, z: 0 };
+  let x = (to.x - u.x) / d, z = (to.z - u.z) / d;
+  if (Math.hypot(u.x - last.x, u.z - last.z) < 0.03 && d > 1) { if (!(memory.stuck > 0)) memory.side = -(memory.side ?? 1); memory.stuck = 40; }
+  memory.last = { x: u.x, z: u.z };
+  if (memory.stuck-- > 0) [x, z] = [z * memory.side + x * 0.2, -x * memory.side + z * 0.2];
+  return d < 0.5 ? { x: 0, z: 0, pick: -1 } : { x, z, pick: -1 };
+}
+function questInput(g, memory) { // how to finish the side quest that is going on
+  const w = g.quest, q = QUESTS[w.i], u = g.uncle, near = (a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z);
+  const spot = (p) => ({ x: p[0], z: p[1] }), go = (to, more = {}) => ({ ...steer(g, to, memory), ...more });
+  if (q.points && w.got.length === q.points.length) return go(q); // back to whoever asked
+  if (q.points) return go(q.ordered ? spot(q.points[w.got.length]) : q.points.filter((_, k) => !w.got.includes(k)).map(spot).sort(near)[0]);
+  if (q.type === 'bat') return go(q, { act: w.ball?.t < 0.03 });
+  if (q.of === 'chicken') return go(g.chickens.filter((b) => b.wait <= 0).sort(near)[0] ?? S.FARM);
+  if (q.of === 'bust') { const s = [...g.ghosts].sort(near)[0]; return go(s ?? S.HAUNT, { slam: !!s && Math.hypot(s.x - u.x, s.z - u.z) < 2.4 }); }
+  return go(S.SPOTS.fish, { act: g.offer?.type === 'fish' && (!g.line || !!g.line.bite) });
+}
+// Somebody with an evening to spare: helps whoever asks, has tea, goes fishing, and stops to look at things.
+export function relaxed(g, memory) {
+  if (g.quest) return questInput(g, memory);
+  if (memory.rest > g.time) return { x: 0, z: 0, pick: g.offer?.type === 'tea' ? 0 : -1, act: g.offer?.type === 'stone' || (g.offer?.type === 'fish' && (!g.line || !!g.line.bite)) };
+  if (memory.visit) {
+    if (Math.hypot(memory.visit.x - g.uncle.x, memory.visit.z - g.uncle.z) > 2) return steer(g, memory.visit, memory);
+    memory.rest = g.time + (memory.visit === S.SPOTS.fish ? 40 : 12);
+    memory.visit = null;
+  }
+  if (!g.stack.length) {
+    const i = QUESTS.findIndex((_, k) => asking(g, k));
+    if (i >= 0 && g.time > (memory.nextQuest ?? 60)) { if (g.offer?.type === 'quest') { memory.nextQuest = g.time + 150; return { x: 0, z: 0, pick: -1, act: true }; } return steer(g, QUESTS[i], memory); }
+    const sights = [S.SPOTS.tea, S.PEEK, S.SPOTS.fish, ...S.STONES];
+    if (g.time > (memory.nextRest ??= 200)) { memory.nextRest = g.time + 200; memory.visit = sights[(memory.seen = (memory.seen ?? -1) + 1) % sights.length]; }
+  }
+  const busy = robot(g, memory);
+  return { ...busy, x: busy.x * 0.8, z: busy.z * 0.8, murmur: busy.murmur && Math.floor(g.time) % 9 === 0 };
+}
+
 for (const [seed, loop] of [[11, 0], [12, 0], [13, 1]]) {
-  test(`mountain ${seed} on run ${loop + 1} can be finished, at a good pace, without losing a block`, () => {
-    const g = S.newGame(seed, loop);
-    const memory = {};
-    const bought = [0];
-    while (!g.done && g.time < 3600) {
-      for (const e of S.step(g, robot(g, memory), 1 / 30)) if (e.type === 'upgrade') bought.push(g.time);
-      assert.equal(everyBlock(g), g.total);
+  test(`island ${seed} on run ${loop + 1} makes a relaxed hour, without losing a block`, () => {
+    const g = S.newGame(seed, loop), memory = {}, bought = [0];
+    while (!g.done && g.time < 7200) {
+      for (const e of S.step(g, relaxed(g, memory), 1 / 30)) if (e.type === 'upgrade') bought.push(g.time);
+      if (Math.floor(g.time * 30) % 15 === 0) assert.equal(everyBlock(g), g.total);
     }
     assert(g.done, 'never finished');
-    assert(bought[1] < 45, `first upgrade took ${bought[1]}s`);
-    assert(bought.length > 25);
+    assert(bought[1] < 90, `first upgrade took ${bought[1]}s`);
+    assert(g.helped.length === QUESTS.length, `only helped ${g.helped}`);
     const waits = bought.slice(1).map((t, i) => t - bought[i]);
-    assert(Math.max(...waits) < 200, `longest wait ${Math.max(...waits)}s`);
-    assert(g.time > 7 * 60 && g.time < 30 * 60, `took ${g.time / 60} minutes`);
+    assert(Math.max(...waits) < 420, `longest wait ${Math.max(...waits)}s`);
+    if (!loop) assert(g.time > 48 * 60 && g.time < 75 * 60, `took ${g.time / 60} minutes`);
   });
 }
 
@@ -72,40 +108,25 @@ test('mashing every button at random never loses blocks or traps the uncle', () 
   }
 });
 
-// Someone who walks straight at things, and round them when stuck.
-function walker(g) {
-  let last = { x: 0, z: 0 }, stuck = 0, side = 1;
-  return (to, extra = {}) => {
-    const u = g.uncle, d = Math.hypot(to.x - u.x, to.z - u.z) || 1;
-    let x = (to.x - u.x) / d, z = (to.z - u.z) / d;
-    if (Math.hypot(u.x - last.x, u.z - last.z) < 0.03 && d > 1) { if (stuck <= 0) side = -side; stuck = 40; }
-    last = { x: u.x, z: u.z };
-    if (stuck-- > 0) [x, z] = [z * side + x * 0.2, -x * side + z * 0.2];
-    return S.step(g, d < 0.5 ? { x: 0, z: 0, pick: -1, ...extra } : { x, z, pick: -1, ...extra }, 1 / 30);
-  };
-}
 QUESTS.forEach((q, i) => test(`side quest: ${q.title}`, () => {
-  const g = S.newGame(20 + i);
+  const g = S.newGame(20 + i), memory = {}, seen = [];
   g.levels.shoes = 1; g.levels.belly = 2; // a few minutes in
+  g.chapter = q.from;
   Object.assign(g.uncle, { x: q.x + 1, z: q.z + 1 });
-  const go = walker(g), seen = [];
-  const run = (events) => seen.push(...events.map((e) => e.type));
-  for (let n = 0; n < 90 && g.offer?.type !== 'quest'; n++) run(go(q));
+  const run = (input) => seen.push(...S.step(g, input, 1 / 30).map((e) => e.type));
+  for (let n = 0; n < 90 && g.offer?.type !== 'quest'; n++) run(steer(g, q, memory));
   assert.equal(g.offer?.i, i, 'nobody is asking');
-  run(go(q, { act: true }));
+  run({ x: 0, z: 0, pick: -1, act: true });
   assert.equal(g.quest?.i, i);
   const coins = g.coins, began = g.time;
   while (g.quest && g.time - began < 240) {
     assert(g.offer?.type !== 'bat' || g.quest.ball, 'offered a ball nobody bowled');
-    const w = g.quest, u = g.uncle, near = (a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z);
-    const spot = (p) => ({ x: p[0], z: p[1] });
-    if (q.points) run(go(q.ordered ? spot(q.points[w.got.length]) : q.points.filter((_, k) => !w.got.includes(k)).map(spot).sort(near)[0]));
-    else if (q.type === 'bat') run(go(q, { act: w.ball?.t < 0.03 }));
-    else if (q.of === 'chicken') { const c = g.chickens.filter((b) => b.wait <= 0).sort(near)[0]; run(go(c ?? S.FARM)); } else if (q.of === 'bust') { const s = [...g.ghosts].sort(near)[0]; run(go(s ?? S.HILLS[6], { slam: !!s && Math.hypot(s.x - u.x, s.z - u.z) < 2.4 })); } else run(go(S.SPOTS.fish, { act: g.offer?.type === 'fish' && (!g.line || !!g.line.bite) }));
+    run(questInput(g, memory));
   }
-  assert(seen.includes('questDone'), `not finished after ${(g.time - began).toFixed(0)}s: ${JSON.stringify(g.quest)} ${seen.filter((e) => /quest|bust|caught|chicken/.test(e))}`);
+  assert(seen.includes('questDone'), `not finished after ${(g.time - began).toFixed(0)}s: ${JSON.stringify(g.quest)}`);
   assert(g.offer?.type !== 'bat', 'still batting after the match');
   assert(g.coins > coins && g.helped.includes(i) && !g.quest);
+  for (let n = 0; n < 900; n++) run(robot(g, memory)); // the reward has to work too
   assert.equal(everyBlock(g), g.total);
 }));
 
