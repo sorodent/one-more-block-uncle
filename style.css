@@ -34,7 +34,7 @@ body { --ink: #2a1a3a; --gold: #ffd23f; --magic: #b06bff; color: #fff; font: 1.0
 #menu { position: absolute; top: .8rem; right: 1rem; display: grid; gap: .4rem; justify-items: end; }
 #menu button { min-height: 2.2rem; padding: .3rem .7rem; font-size: .9rem; border-width: 2px; }
 #wish { position: absolute; top: 5.9rem; left: 50%; translate: -50% 0; padding: .35rem .9rem; border-radius: 1rem; background: #5a2d91; border: 3px solid var(--ink); white-space: nowrap; }
-#goal { position: absolute; bottom: max(6.6rem, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; width: max-content; max-width: 92vw; font-size: 1.2rem; text-align: center; }
+#goal { padding: .3rem .9rem; border-radius: 1rem; background: rgb(42 26 58 / .8); position: absolute; bottom: max(6.6rem, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; width: max-content; max-width: 92vw; font-size: 1.2rem; text-align: center; }
 button { font: inherit; color: #fff; background: var(--ink); border: 3px solid #fff; border-radius: .9rem; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
 :focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
 #powers { position: absolute; bottom: max(1rem, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; display: flex; gap: .8rem; }

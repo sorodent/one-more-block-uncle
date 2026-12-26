@@ -32,6 +32,7 @@ const TRACKS = {
 };
 export const level = (g, id) => g.levels[id];
 export const stat = (g, id) => TRACKS[id].values[g.levels[id]];
+export const nextStat = (g, id) => TRACKS[id].values[g.levels[id] + 1];
 export const costOf = (g, id) => TRACKS[id].costs[g.levels[id]] ?? null;
 export const usesDust = (id) => !!TRACKS[id].dust;
 
@@ -41,17 +42,17 @@ export const DROP = { x: -8, z: -8, r: 2.8 };
 export const HILL = { x: 14, z: -17, n: 25 };
 export const POND = { x: 21, z: 8, r: 4.2 };
 export const PADS = [
-  { id: 'tool', x: -4.5, z: 3 },
-  { id: 'belly', x: 1, z: 3 },
-  { id: 'shoes', x: 6.5, z: 3 },
-  { id: 'villagers', x: 12, z: 3 },
-  { id: 'levitate', x: -19, z: 5 },
-  { id: 'slam', x: -14, z: 5 },
-  { id: 'hex', x: -24, z: 5 },
+  { id: 'tool', x: -4.5, z: 0.5 },
+  { id: 'belly', x: 1, z: 0.5 },
+  { id: 'shoes', x: 6.5, z: 0.5 },
+  { id: 'villagers', x: 12, z: 0.5 },
+  { id: 'levitate', x: -19, z: 3 },
+  { id: 'slam', x: -14, z: 3 },
+  { id: 'hex', x: -24, z: 3 },
 ];
 export const SPOTS = { chai: { x: -5, z: 13, r: 1.7 }, fish: { x: 15.6, z: 8, r: 1.5 } };
 export const SOLIDS = [ // round obstacles: x, z, radius
-  [-4.5, 0.2, 1.3], [1, 0.2, 1.3], [6.5, 0.2, 1.3], [12, 0.2, 1.4], [-19, 1.8, 1.6], [-5, 16, 1.6], [POND.x, POND.z, POND.r],
+  [-4.5, 3.8, 1.3], [1, 3.8, 1.3], [6.5, 3.8, 1.3], [12, 3.8, 1.4], [-19, 6.4, 1.6], [-5, 16, 1.6], [POND.x, POND.z, POND.r],
 ];
 const SWING = 0.42;
 const SLAM_WAIT = 3.5;
@@ -70,7 +71,7 @@ export function newGame(seed = 1, loop = 0) {
     seed, loop, time: 0, coins: 0, dust: 0,
     levels: { tool: 0, belly: 0, shoes: 0, villagers: 0, levitate: 0, slam: 0, hex: 0 },
     paid: {}, columns: [], total: 0, tower: [], stack: [], loose: [],
-    uncle: { x: -1, z: -4, y: 0, face: 0.25, moving: false, swing: 0, slam: 0, wait: 0, stun: 0, unload: 0 },
+    uncle: { x: -1, z: -9, y: 0, face: 0.25, moving: false, swing: 0, slam: 0, wait: 0, stun: 0, unload: 0 },
     helpers: [], ghosts: [], chickens: [], hex: 0, hexNeed: 40, hexLeft: 0,
     chai: 0, chaiWait: 0, fish: 0, lift: 0, wish: null, wishWait: 45, haunt: 40, done: false, caught: 0,
     events: [],

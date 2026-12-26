@@ -75,17 +75,17 @@ function put(path, spots) { // each spot: x, z, scale, turn, height
   }));
 }
 const clouds = [];
-put('village/building_blacksmith_blue', [[-4.5, 0.2, 1.9]]);
-put('village/building_market_blue', [[1, 0.2, 1.7]]);
-put('village/building_home_A_blue', [[6.5, 0.2, 2.6], [-22, 17, 4, 2.4], [8, 24, 4, 3.4]]);
-put('village/building_home_B_blue', [[12, 0.2, 2.2], [-14, 22, 4, 2.7], [17, 19, 4, 3.8]]);
+put('village/building_blacksmith_blue', [[-4.5, 3.8, 1.9]]);
+put('village/building_market_blue', [[1, 3.8, 1.7]]);
+put('village/building_home_A_blue', [[6.5, 3.8, 2.6], [-22, 17, 4, 2.4], [8, 24, 4, 3.4]]);
+put('village/building_home_B_blue', [[12, 3.8, 2.2], [-14, 22, 4, 2.7], [17, 19, 4, 3.8]]);
 put('village/building_tavern_blue', [[-5, 16.6, 2.4, Math.PI]]);
 put('village/building_windmill_blue', [[-28, 9, 5, 1.9]]);
 put('village/building_well_blue', [[1, 21, 2.6]]);
-put('spooky/shrine_candles', [[-19, 1.8, 1.7]]);
-put('spooky/skull_candle', [[-16.6, 3, 0.9, 0.4], [-21.6, 3, 0.9, -0.4]]);
+put('spooky/shrine_candles', [[-19, 6.4, 1.7]]);
+put('spooky/skull_candle', [[-16.6, 5.6, 0.9, 0.4], [-21.4, 5.6, 0.9, -0.4]]);
 put('spooky/gravestone', [[-25, 0.5, 0.9, 0.3], [-27, 2, 0.8, 0.6]]);
-put('spooky/lantern_standing', [[-11.5, -4.6, 1.3], [-11.2, 5, 1.1], [15.4, 5.6, 1.2]]);
+put('spooky/lantern_standing', [[-11.5, -4.6, 1.3], [-11.2, 5, 1.1], [16, 5.4, 1.2]]);
 put('spooky/tree_dead_large', [[-26.5, -2.5, 1.1, 1], [-23, -21, 1.3, 2]]);
 put('village/trees_A_large', [[-28, -9, 3], [-20, -27, 3.4, 1], [29, 1, 3, 2], [-19, 27, 3.2, 1], [22, 24, 3, 2]]);
 put('village/trees_B_medium', [[-31, 0, 2.8], [-10, -31, 3, 1], [30, 13, 3, 2], [-3, 30, 3], [-29, 17, 2.6, 1]]);
@@ -93,8 +93,8 @@ put('village/tree_single_A', [[14, 27, 3.2], [-9, 26, 3], [26, 17, 3], [-26, 22,
 put('village/tree_single_B', [[4, 28, 3], [-24, -14, 3.2], [31, 7, 2.8], [-33, 5, 3]]);
 put('village/rock_single_C', [[-1, -28, 4], [-22, 11, 3], [24, 14, 4]]);
 put('village/rock_single_E', [[17, 13, 3], [-30, 14, 3], [10, 15, 2]]);
-put('village/barrel', [[-7, 14.4, 4], [-6.6, 0.6, 3.4], [3.2, 0.8, 3.4]]);
-put('village/sack', [[3, 1.7, 6], [14.3, 1.6, 6], [-6.5, 1.7, 6]]);
+put('village/barrel', [[-7, 14.4, 4], [-6.6, 4.2, 3.4], [3.2, 4.4, 3.4]]);
+put('village/sack', [[3, 5.3, 6], [14.3, 5.2, 6], [-6.5, 5.3, 6]]);
 put('village/bucket_water', [[2.6, 20, 4], [17, 6.4, 3.4]]);
 put('village/waterlily_A', [[20, 9.5, 6, 0, 0.05], [22.5, 6.5, 7, 1, 0.05], [21, 11, 5, 2, 0.05]]);
 put('village/waterplant_A', [[24, 10, 5], [19, 5, 5, 1]]);
@@ -218,8 +218,8 @@ const say = (who, text, seconds = 3.2) => {
 
 // ---------- Labels on the ground ----------
 const NAMES = {
-  belly: ['Samosas', () => `belly holds ${S.stat(g, 'belly')}`], shoes: ['New slippers', () => 'walk faster'], villagers: ['Enchant a villager', () => 'they dig too'],
-  levitate: ['Floating blocks', () => 'they lift themselves'], slam: ['Mighty belly', () => 'bigger slam'], hex: ['Longer hex', () => `lasts ${S.stat(g, 'hex')}s`],
+  belly: ['Samosas', () => `belly ${S.stat(g, 'belly')} → ${S.nextStat(g, 'belly')}`], shoes: ['New slippers', () => 'walk faster'], villagers: ['Enchant a villager', () => 'they dig too'],
+  levitate: ['Floating blocks', () => 'they lift themselves'], slam: ['Mighty belly', () => 'bigger slam'], hex: ['Longer hex', () => `${S.stat(g, 'hex')}s → ${S.nextStat(g, 'hex')}s`],
 };
 const labels = {};
 function label(id, x, y, z) {
@@ -228,7 +228,7 @@ function label(id, x, y, z) {
   $('labels').append(node);
   labels[id] = { node, x, y, z, text: '' };
 }
-S.PADS.forEach((p) => label(p.id, p.x, 0.2, p.z + 1.6));
+S.PADS.forEach((p) => label(p.id, p.x, 0.2, p.z + 0.4));
 label('chai', S.SPOTS.chai.x, 0.3, S.SPOTS.chai.z - 1.8);
 label('fish', S.SPOTS.fish.x, 0.3, S.SPOTS.fish.z + 1.7);
 label('drop', S.DROP.x, 0.2, S.DROP.z + 2.6);
@@ -411,7 +411,7 @@ function draw(dt) {
   // Blocks riding on the belly, three wide and two deep, swaying as they go up.
   stackMesh.count = Math.min(g.stack.length, 260);
   const sin = Math.sin(faceNow), cos = Math.cos(faceNow);
-  const size = 0.36, reach = 0.62 + bellySize * 0.38;
+  const size = 0.36, reach = 0.42 + bellySize * 0.38;
   for (let i = 0; i < stackMesh.count; i++) {
     const layer = Math.floor(i / 6);
     const sway = layer * layer * 0.004 * (u.moving ? Math.sin(clock * 6.5 - layer * 0.25) * 1.6 + 1 : Math.sin(clock * 2 - layer * 0.2) * 0.4);
@@ -506,7 +506,7 @@ function draw(dt) {
     goalLook.set(u.x - proud * 2, 1 + proud * Math.min(5.5, height * 0.4), u.z - 3.5);
   }
   if (!playing && !ending) { // title: meet the uncle, with his problem behind him
-    goalCam.set(u.x + 0.6, 2.6, u.z + 6.6 * portrait);
+    goalCam.set(u.x + 0.6, 2.6, u.z + 6.6 * Math.min(1.5, portrait));
     goalLook.set(u.x + 1.1, 0.75 - (portrait - 1) * 0.6, u.z);
   }
   camera.position.lerp(goalCam, dt === 0 ? 1 : ease(ending ? 1.2 : 4.5, dt));
