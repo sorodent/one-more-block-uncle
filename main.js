@@ -605,6 +605,7 @@ function draw(dt) {
   if (clip === 'walk' && frame !== footfall) { footfall = frame; if (frame % 4 === 1) jiggleV += 1.5; }
   uncle.show(u.x, u.y + foot, u.z, faceNow, clip, frame % FRAMES[clip], {
     tool: g.line || ride || batting ? -1 : g.levels.tool, batting, ride: ride ? (g.levels.shoes > 3 ? 1 : 0) : -1, spelled,
+    lift: !carry ? 0.4 : Math.cos(faceNow) > -0.25 ? -0.6 : 1.3, // all of the blocks are in front of him, or all behind
     carry: carry && (clip === 'walk' || clip === 'idle'), belly: Math.round(bellySize * 20) / 20, bounce: Math.round(Math.max(-0.8, Math.min(0.8, jiggle)) * 6) / 6,
   });
 
