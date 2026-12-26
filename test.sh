@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs independent groups of tests at the same time. Fails if any group fails.
 pids=
-for group in 'name-pattern=mountain 11' 'name-pattern=mountain 12' 'name-pattern=mountain 13' 'skip-pattern=mountain 1[123]'; do
+for group in 'name-pattern=island 11' 'name-pattern=island 12' 'name-pattern=island 13' 'skip-pattern=island 1[123]'; do
   node --test --test-reporter=dot "--test-$group" sim.test.js & pids="$pids $!"
 done
 failed=0

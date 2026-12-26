@@ -47,6 +47,7 @@ body { --ink: #2a1a3a; --gold: #ffd23f; --magic: #b06bff; color: #fff; font: 1.0
 #goal { padding: .3rem .9rem; border-radius: 1rem; background: rgb(42 26 58 / .8); position: absolute; bottom: max(7.4rem, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; width: max-content; max-width: 92vw; font-size: 1.15rem; text-align: center; }
 #offer { position: absolute; bottom: 7.2rem; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 1rem; width: max-content; max-width: 94vw; padding: .7rem .8rem .7rem 1.1rem; border-radius: 1.1rem; background: var(--ink); text-shadow: none; }
 #offer b { display: block; font-weight: 400; font-size: 1.25rem; color: var(--gold); }
+#offer em { display: block; margin-top: .35rem; font-style: normal; color: #9df0c0; } #offer em:empty { display: none; } #offer em:not(:empty)::before { content: 'Yours to keep: '; color: #fff; }
 #offer div { display: flex; gap: .5rem; }
 #offer button { min-height: 3.2rem; padding: .4rem 1rem; background: #2f8f5b; font-size: 1.05rem; line-height: 1.15; }
 #offer button small { display: block; font-size: .78rem; }
@@ -116,6 +117,9 @@ kbd { font: inherit; display: inline-block; padding: 0 .4rem; margin-right: .15r
 .peeking #hud, .peeking #labels, .peeking #floats { opacity: 0; }
 #combo { position: absolute; right: 5vw; bottom: 7.5rem; font-size: 1.8rem; color: #fff; opacity: 0; transition: opacity .3s; rotate: -6deg; }
 #combo.show { opacity: 1; } #combo.warm { color: var(--gold); font-size: 2.3rem; } #combo.hot { color: #ff7a3c; font-size: 2.9rem; }
+#chapter { position: absolute; top: 20%; left: 50%; translate: -50% 0; width: min(38rem, 88vw); display: grid; gap: .3rem; padding: 1.1rem 1.5rem 1.3rem; text-align: center; background: rgb(28 14 46 / .82); border-block: 4px solid var(--gold); opacity: 0; scale: .94; transition: opacity .6s, scale .6s; pointer-events: none; }
+#chapter.show { opacity: 1; scale: 1; }
+#chapter span:first-child { color: var(--gold); } #chapter b { font-weight: 400; font-size: clamp(1.6rem, 5vw, 2.5rem); line-height: 1.1; } #chapter span:last-child { font-size: 1.1rem; }
 #slip { z-index: 1; position: absolute; right: 1rem; top: 7.2rem; width: min(17rem, 60vw); display: grid; gap: .2rem; padding: .8rem 1rem 1rem; background: #fbf1dc; color: var(--ink); text-shadow: none; border: 4px solid var(--ink); border-top: 12px solid #c0392b; translate: 130% 0; rotate: 4deg; transition: translate .35s cubic-bezier(.3, 1.4, .6, 1), rotate .35s; font-size: .95rem; }
 #slip.show { translate: 0 0; rotate: 1.5deg; }
 #slip b { font-weight: 400; font-size: 1.2rem; }

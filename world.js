@@ -37,16 +37,13 @@ ramp.minFilter = ramp.magFilter = T.LinearFilter;
 ramp.needsUpdate = true;
 export const toon = (options) => new T.MeshToonMaterial({ gradientMap: ramp, ...options });
 
-export const uniforms = { time: { value: 0 }, hero: { value: new T.Vector3() }, heroView: { value: new T.Vector3(0, 0, -10) }, night: { value: 0 }, spell: { value: 0 } };
-const DITHER = `
+export const uniforms = { time: { value: 0 }, hero: { value: new T.Vector3() }, heroView: { value: new T.Vector3(0, 0, -10) }, night: { value: 0 }, spell: { value: 0 }, light: { value: new T.Color(1, 1, 1) }, hazeFrom: { value: 45 }, hazeTo: { value: 330 }, gloom: { value: 0 } };
+const WINDOW = `
   uniform vec3 heroView;
-  void window() { // anything between the camera and the uncle fades away in dots
+  void window() { // a clean round window through anything between the camera and the uncle
     vec3 p = -vViewPosition;
     float along = p.z / heroView.z;
-    if (along > 0.9) return;
-    float near = smoothstep(0.85, 0.45, along); // things right in front of the camera get out of the way sooner
-    float hole = smoothstep(1.3 + near * 6.0, 2.7 + near * 8.5, length(p.xy / along - heroView.xy));
-    if (hole < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 0.98) discard;
+    if (along < 0.9 && length(p.xy / along - heroView.xy) < 1.9 + smoothstep(0.85, 0.45, along) * 7.0) discard;
   }`;
 export function patch(material, { head = '', vertex, fragmentHead = '', color = '', glow = '', see = true, extra } = {}) {
   material.onBeforeCompile = (shader) => {
@@ -54,7 +51,7 @@ export function patch(material, { head = '', vertex, fragmentHead = '', color = 
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nuniform float time; uniform vec3 hero;\n${head}`);
     if (vertex) shader.vertexShader = vertex(shader.vertexShader);
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', `uniform float time; uniform float night;\n${see ? DITHER : ''}\n${fragmentHead}\nvoid main() {${see ? 'window();' : ''}`)
+      .replace('void main() {', `uniform float time; uniform float night;\n${see ? WINDOW : ''}\n${fragmentHead}\nvoid main() {${see ? 'window();' : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${color}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${glow}`);
   };
@@ -106,7 +103,7 @@ export function resize() {
 renderer.shadowMap.autoUpdate = false;
 let frames = 0;
 export function render() {
-  renderer.shadowMap.needsUpdate = frames++ % 2 === 0; // shadows every other frame
+  renderer.shadowMap.needsUpdate = frames++ % 2 === 0; // shadows every other frame. Nobody who moves is in them: sprites bring their own
   if (composer) composer.render(); else renderer.render(scene, camera);
 }
 
@@ -380,6 +377,7 @@ function leafCard() {
   return t;
 }
 const leaves = patch(toon({ map: leafCard(), alphaTest: 0.5, side: T.DoubleSide, vertexColors: true }), {
+  see: false,
   vertex: (code) => code.replace('#include <begin_vertex>', `#include <begin_vertex>
     vec3 root = instanceMatrix[3].xyz;
     transformed.xz += (sin(time * 1.6 + root.x + position.y * 1.7) * 0.05 + sin(time * 4.3 + position.x * 5.0) * 0.02) * position.y * 0.4;`),
@@ -388,7 +386,7 @@ const leaves = patch(toon({ map: leafCard(), alphaTest: 0.5, side: T.DoubleSide,
   const compile = leaves.onBeforeCompile; // the cards share the round shape's light, whichever way they face
   leaves.onBeforeCompile = (shader) => { compile(shader); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
 }
-const barkPaint = patch(toon({ color: 0x8a6248 }));
+const barkPaint = patch(toon({ color: 0x8a6248 }), { see: false });
 
 function crown(blobs, cards) {
   const position = [], normal = [], uv = [], shade = [], index = [], v = new T.Vector3(), n = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler();
@@ -446,15 +444,21 @@ const LEAF = { leaf: [0x6fbf45, 0x8ccf4e], pine: [0x3f9a63, 0x58ab62], blossom: 
   }
 }
 // Only the trees that can be seen, or that throw a shadow near the uncle, are sent to be drawn.
-const view = new T.Frustum(), lens = new T.Matrix4();
-function cull() {
+// A tree that stands between the camera and the uncle politely ducks.
+const view = new T.Frustum(), lens = new T.Matrix4(), squat = new T.Matrix4(), sight = new T.Line3(), nearest = new T.Vector3();
+function cull(dt) {
   view.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  const hero = uniforms.hero.value;
+  const hero = uniforms.hero.value, watching = uniforms.heroView.value.z < -1;
+  sight.set(camera.position, nearest.copy(hero).setY(hero.y + 1.2)); // copied by set()
   for (const { list, top, bark } of groves) {
     let n = 0;
     for (const t of list) {
-      if (!view.intersectsSphere(t.ball) && Math.hypot(t.x - hero.x - 8, t.z - hero.z - 6) > 26) continue;
-      top.setMatrixAt(n, t.matrix); bark.setMatrixAt(n, t.matrix); top.setColorAt(n++, t.tint);
+      if (!view.intersectsSphere(t.ball) && Math.hypot(t.x - hero.x - 8, t.z - hero.z - 6) > 26) { t.duck = 0; continue; }
+      const blocking = watching && Math.abs(t.x - hero.x) < 12 && t.z > hero.z + 0.6 && t.z < camera.position.z + 5 && sight.closestPointToPoint(t.ball.center, true, nearest).distanceTo(t.ball.center) < 2.5 * t.size + 1;
+      t.duck = lerp(t.duck ?? 0, blocking ? 0.88 : 0, dt === 0 ? 1 : 1 - Math.exp(-7 * dt));
+      squat.copy(t.matrix);
+      if (t.duck > 0.01) squat.scale(nearest.setScalar(1 - t.duck));
+      top.setMatrixAt(n, squat); bark.setMatrixAt(n, squat); top.setColorAt(n++, t.tint);
     }
     top.count = bark.count = n;
     top.instanceMatrix.needsUpdate = bark.instanceMatrix.needsUpdate = top.instanceColor.needsUpdate = true;
@@ -493,7 +497,7 @@ put('village/building_windmill_blue', [[-38, 46, 5, 2.6]]);
 put('village/building_well_blue', [[3.5, 12, 2.6]]);
 put('spooky/shrine_candles', [[S.SHRINE.x, S.SHRINE.z - 1, 2]]);
 put('spooky/skull_candle', [[-45, -26.4, 1, 0.4], [-39, -26.4, 1, -0.4], [-54, -36, 1], [-60, -33, 0.9, 1]]);
-put('spooky/gravestone', [[-52, -27, 0.9, 0.3], [-54, -24, 0.8, 0.6], [-49, -36, 0.9, 1], [-46, -39, 0.8], [-31, -29, 0.8, 0.5], [-71, -31, 1, 0.8]]);
+put('spooky/gravestone', [[-52, -27, 0.9, 0.3], [-54, -24, 0.8, 0.6], [-49, -36, 0.9, 1], [-46, -39, 0.8], [-31, -29, 0.8, 0.5], [-71, -31, 1, 0.8], [-44.6, -43.4, 0.9, 0.2], [-58.3, -33.2, 0.9, 0.5]]);
 put('spooky/lantern_standing', [[-5, -9, 1.3], [5, -9, 1.3], [-10.5, 7, 1.1], [10.5, 7, 1.1], [16.5, 14.6, 1.2], [-31, -13, 1.2], [-20, -10, 1.2], [-49, -33, 1.2], [28, 31, 1.1], [41, -8, 1.1]]);
 put('spooky/tree_dead_large', [[-50, -52, 1.2, 1], [-73, -46, 1.4, 2], [-57, -30, 1.1, 0.4], [-34, -31, 1.1, 3], [-70, -58, 1.3, 1.2]]);
 put('village/rock_single_C', [[18, -34, 4], [-22, 9, 3], [57, 10, 4], [73, -12, 5], [-27, 47, 4], [28, 48, 4], [-51, -57, 5]]);
@@ -516,6 +520,19 @@ const jetty = new T.Group(); // reaches out towards the middle of the lake
   scene.add(jetty);
 }
 
+// ---------- Mushrooms that light up the haunted wood ----------
+{
+  const spots = [];
+  for (let i = 0; spots.length < 110 && i < 900; i++) {
+    const a = hash(i, 71) * 6.28, d = Math.sqrt(hash(i, 72)) * (S.HAUNT.r + 2), x = S.HAUNT.x + Math.sin(a) * d, z = S.HAUNT.z + Math.cos(a) * d;
+    if (water(x, z) > -1.5 || Math.hypot(x - SPIRE.x, z - SPIRE.z) < SPIRE.r + 1.2 || S.PATHS.some((p) => S.lineDistance(p, x, z) < 2.4) || Math.hypot(x - S.SHRINE.x, z - S.SHRINE.z) < 9) continue;
+    for (let k = 0; k < 3; k++) spots.push([x + (hash(i, 73 + k) - 0.5) * 1.3, z + (hash(i, 77 + k) - 0.5) * 1.3, 0.55 + hash(i, 81 + k) * 0.9, hash(i, 90)]);
+  }
+  const cap = new T.InstancedMesh(new T.SphereGeometry(0.3, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.42, 0), new T.MeshBasicMaterial(), spots.length), stem = new T.InstancedMesh(new T.CylinderGeometry(0.08, 0.11, 0.5, 7).translate(0, 0.2, 0), toon({ color: 0xe6dcf5 }), spots.length), at = new T.Object3D(), tint = new T.Color();
+  spots.forEach(([x, z, size, c], i) => { at.position.set(x, Math.min(0, ground(x, z)), z); at.scale.setScalar(size); at.updateMatrix(); cap.setMatrixAt(i, at.matrix); stem.setMatrixAt(i, at.matrix); cap.setColorAt(i, tint.set(c < 0.45 ? 0x4ff0dc : c < 0.8 ? 0xa06bff : 0xff7ad0).multiplyScalar(1.15)); });
+  scene.add(cap, stem);
+}
+
 // ---------- Drifting pollen ----------
 const motes = new T.Points(new T.BufferGeometry(), new T.ShaderMaterial({
   transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms,
@@ -524,7 +541,7 @@ const motes = new T.Points(new T.BufferGeometry(), new T.ShaderMaterial({
     p.xz += floor((hero.xz + vec2(0.0, -8.0) - p.xz) / 46.0 + 0.5) * 46.0;
     vec4 v = viewMatrix * vec4(p, 1.0); seen = 0.5 + 0.5 * sin(time * 1.3 + position.z * 60.0);
     gl_PointSize = min(9.0, 90.0 / -v.z); gl_Position = projectionMatrix * v; }`,
-  fragmentShader: `uniform float night; uniform float spell; varying float seen; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(mix(mix(vec3(1.0, 0.95, 0.7), vec3(0.6, 1.0, 0.7), night), vec3(0.8, 0.4, 1.0), spell) * 1.2, smoothstep(0.5, 0.0, d) * seen * 0.75); }`,
+  fragmentShader: `uniform float night; uniform float spell; uniform float gloom; varying float seen; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(mix(mix(vec3(1.0, 0.95, 0.7), vec3(0.6, 1.0, 0.7), night), vec3(0.8, 0.4, 1.0), spell) * 1.2 + vec3(-0.6, 0.35, 0.5) * gloom, smoothstep(0.5, 0.0, d) * seen * (0.75 + gloom * 0.25)); }`,
 }));
 motes.geometry.setAttribute('position', new T.Float32BufferAttribute(Array.from({ length: 160 * 3 }, () => Math.random()), 3));
 motes.frustumCulled = false;
@@ -538,13 +555,15 @@ const TIMES = [ // top of the sky, horizon, cloud, cloud shadow, sunlight, fill 
   [0x101a4c, 0x3d5a9e, 0x6f86c4, 0x2c3a78, 0x9fb8ff, 0x7f8fd8],
 ].map((row) => row.map((c) => new T.Color(c)));
 const now = TIMES[0].map((c) => c.clone());
-const SPELL = new T.Color(0x6a22c0);
+const SPELL = new T.Color(0x6a22c0), glowing = new T.Color(), GLOOM = [new T.Color(0x1d1747), new T.Color(0x4a3b8c)], WHITE = new T.Color(1, 1, 1);
+export const wood = { lit: false }; // whether somebody has lit the lamps
 
 export function paint(dt, progress, spell, see = true) { // call once per frame, before drawing
   uniforms.time.value += dt;
   uniforms.spell.value = lerp(uniforms.spell.value, spell, 1 - Math.exp(-4 * dt));
   const hero = uniforms.hero.value, at = Math.min(2.999, progress * 3), i = Math.floor(at), sp = uniforms.spell.value;
-  now.forEach((c, k) => { c.copy(TIMES[i][k]).lerp(TIMES[i + 1][k], at - i); if (k < 4) c.lerp(SPELL, sp * 0.55); });
+  const gloom = uniforms.gloom.value = lerp(uniforms.gloom.value, see ? smooth(S.HAUNT.r + 4, S.HAUNT.r - 9, Math.hypot(hero.x - S.HAUNT.x, hero.z - S.HAUNT.z)) * (wood.lit ? 0.45 : 1) : 0, dt === 0 ? 1 : 1 - Math.exp(-1.6 * dt));
+  now.forEach((c, k) => { c.copy(TIMES[i][k]).lerp(TIMES[i + 1][k], at - i); if (k < 4) c.lerp(SPELL, sp * 0.55); if (k < 2) c.lerp(GLOOM[k], gloom * 0.8); });
   const [top, low, cloud, under, warm, cool] = now;
   Object.assign(skyPaint.uniforms, { top: { value: top }, low: { value: low }, cloud: { value: cloud }, under: { value: under } });
   uniforms.night.value = smooth(0.72, 1, progress);
@@ -552,13 +571,17 @@ export function paint(dt, progress, spell, see = true) { // call once per frame,
   scene.fog.color.copy(low);
   sun.color.copy(warm);
   fill.color.copy(cool);
-  sun.intensity = lerp(2.7, 1.5, uniforms.night.value);
-  fill.intensity = lerp(2, 1.5, uniforms.night.value);
+  sun.intensity = lerp(2.7, 1.5, uniforms.night.value) * (1 - gloom * 0.6);
+  fill.intensity = lerp(2, 1.5, uniforms.night.value) * (1 - gloom * 0.12);
+  scene.fog.near = uniforms.hazeFrom.value = lerp(45, 14, gloom);
+  scene.fog.far = uniforms.hazeTo.value = lerp(330, 95, gloom);
+  uniforms.light.value.copy(warm).multiplyScalar(sun.intensity * 0.27).add(glowing.copy(cool).multiplyScalar(fill.intensity * 0.26)).lerp(WHITE, 0.25); // what falls on the sprites
   sky.position.copy(camera.position);
-  if (dt === 0 || frames % 10 === 0) cull();
+  
   const snap = (v) => Math.round(v * 13) / 13; // stops the shadow edges crawling
   sun.position.set(snap(hero.x) + 26, 44, snap(hero.z) + 18);
   sun.target.position.set(snap(hero.x), 0, snap(hero.z) - 6);
   uniforms.heroView.value.set(hero.x, hero.y + 1.4, hero.z).applyMatrix4(camera.matrixWorldInverse);
   if (!see) uniforms.heroView.value.set(0, 0, -0.01); // nobody to keep in view
+  cull(dt);
 }

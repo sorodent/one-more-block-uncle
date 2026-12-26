@@ -27,12 +27,13 @@
     <p id="wish"><img alt=""><span></span></p>
     <p id="quest"></p>
     <h2 id="place"><b></b><span></span></h2>
+    <div id="chapter" role="status"></div>
     <p id="combo" aria-hidden="true"></p>
     <div id="slip" role="status"></div>
     <canvas id="chart" width="180" height="180" aria-label="Map of the area around you"></canvas>
     <div id="marker"><i></i><span></span></div>
     <p id="goal"></p>
-    <div id="offer"><p><b></b><span></span></p><div></div></div>
+    <div id="offer"><p><b></b><span></span><em></em></p><div></div></div>
     <div id="powers">
       <button id="slam" type="button"><b>Belly slam</b><span>Space</span></button>
       <div id="asks"><div id="pacts"></div><button id="murmur" type="button"><b>Murmur</b><span>E</span></button></div>
@@ -71,10 +72,11 @@
     <button data-close type="button">Back</button><button data-open="help" type="button">How to play</button><button id="quit" type="button">Save and quit to title</button></dialog>
   <dialog id="credits"><h2>Credits</h2>
     <p>Made by Claude, from an idea by a friend with a good uncle.</p>
-    <p>Voices recorded with Kokoro-82M (Apache 2.0). Models by KayKit, sounds by rubberduck and Kenney (all CC0). Lilita One font (OFL). Drawn with three.js (MIT). Film quotes are jokes, not clips.</p>
+    <p>Alien voices recorded with KittenTTS Nano (Apache 2.0). Models by KayKit, sounds by rubberduck and Kenney (all CC0). Lilita One font (OFL). Drawn with three.js (MIT). Film quotes are jokes, not clips.</p>
     <button data-close type="button">Back</button></dialog>
   <dialog id="book">
     <h2>The uncle's notebook</h2>
+    <p id="tale"></p>
     <canvas id="atlas" width="560" height="560" aria-label="Map of the island"></canvas>
     <h3>Blocks carried</h3>
     <ul id="ledger"></ul>

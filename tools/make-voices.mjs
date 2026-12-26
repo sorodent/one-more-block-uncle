@@ -1,20 +1,22 @@
-// Records every line in lines.js with the open Kokoro-82M voice model and packs the clips into voice/.
-// Needs ffmpeg, npm i phonemizer onnxruntime-node, and from huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX:
-// tokenizer.json, onnx/model_quantized.onnx as model.onnx, and the voices named in lines.js, in one folder.
-// Usage: node make-voices.mjs <phonemizer.js> <onnxruntime index.js> <model folder> <folder for finished clips> [part of] | pack
+// Records every line in lines.js with the small KittenTTS Nano model (Apache 2.0, 24 MB), makes everyone sound like
+// a friendly alien, and packs the clips into voice/. Needs ffmpeg, npm i phonemizer onnxruntime-node, and from
+// huggingface.co/KittenML the model file plus its voices unpacked as .npy files.
+// Usage: node make-voices.mjs <phonemizer.js> <onnxruntime index.js> <model.onnx> <folder of .npy voices> <folder for clips> [part of] | pack
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { LINES, SAY, VOICES } from '../lines.js';
+import { ASKERS, LINES, SAY, VOICES } from '../lines.js';
 
-const [phonemizer, runtime, model, clips, part = '0', of = '1'] = process.argv.slice(2);
+const [phonemizer, runtime, model, styles, clips, part = '0', of = '1'] = process.argv.slice(2);
 const RATE = 24000;
+// Pitched up with the throat made smaller too, a slow wobble, and a thin metallic copy underneath.
+const alien = ({ pitch, wobble, buzz }) => `aresample=${RATE},asetrate=${Math.round(RATE * pitch)},aresample=${RATE},atempo=${(1 / Math.min(1.25, Math.max(pitch, 0.9))).toFixed(3)},vibrato=f=6.5:d=${wobble},asplit[a][b];[b]afreqshift=shift=70,flanger=delay=2:depth=3:speed=0.8,volume=${buzz}[c];[a][c]amix=inputs=2:normalize=0,highpass=f=140,loudnorm=I=-15:TP=-1.5,aresample=${RATE}`;
 const jobs = [];
 for (const [who, groups] of Object.entries(LINES)) for (const [group, texts] of Object.entries(groups)) texts.forEach((text) => {
-  const { styles, speed, pitch } = VOICES[who];
+  const v = VOICES[who], asker = /^(quest|done)(\d+)$/.exec(group);
   // Quest givers always sound the same. Anyone may say the other village lines, so those are recorded twice.
-  const voices = who !== 'villager' ? styles : group.startsWith('quest') ? [styles[{ quest0: 1, quest3: 2, quest7: 3 }[group] ?? 0]] : [styles[0], styles[1]];
-  voices.forEach((voice, i) => jobs.push({ key: `${text}/${i}`, text, voice, speed, pitch, accent: who !== 'murmur', file: `${clips}/${createHash('sha1').update([text, voice, speed, pitch, JSON.stringify(SAY)].join()).digest('hex').slice(0, 16)}.mp3` }));
+  const voices = who !== 'villager' ? v.styles : asker ? [v.styles[ASKERS[asker[2]]]] : [v.styles[0], v.styles[1]];
+  voices.forEach((voice, i) => jobs.push({ ...v, key: `${text}/${i}`, text, voice, file: `${clips}/${createHash('sha1').update([text, voice, alien(v), v.speed, JSON.stringify(SAY)].join()).digest('hex').slice(0, 16)}.mp3` }));
 });
 
 if (part === 'pack') {
@@ -26,32 +28,27 @@ if (part === 'pack') {
   console.log(`${jobs.length} clips, ${(at / 1e6).toFixed(1)} MB`);
 } else {
   const { phonemize } = await import(phonemizer), { default: ort } = await import(runtime);
-  const vocab = JSON.parse(readFileSync(`${model}/tokenizer.json`)).model.vocab;
-  const session = await ort.InferenceSession.create(readFileSync(`${model}/model.onnx`));
-  // British sounds to Indian English ones.
-  const indian = [[/əʊ|oʊ/g, 'oː'], [/eɪ/g, 'eː'], [/θ/g, 't'], [/ð/g, 'd'], [/w/g, 'ʋ'], [/ɹ/g, 'ɾ'], [/ɜː/g, 'əɾ'], [/æ/g, 'ɛ'], [/ɑː/g, 'aː'], [/ɒ/g, 'ɔ'], [/ɐ/g, 'ə'], [/t(?!ʃ)/g, 'ʈ'], [/d(?!ʒ)/g, 'ɖ'], [/ᵻ/g, 'ɪ']];
+  const symbols = [...'$;:,.!?¡¿—…"«»"" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzɑɐɒæɓʙβɔɕçɗɖðʤəɘɚɛɜɝɞɟʄɡɠɢʛɦɧħɥʜɨɪʝɭɬɫɮʟɱɯɰŋɳɲɴøɵɸθœɶʘɹɺɾɻʀʁɽʂʃʈʧʉʊʋⱱʌɣɤʍχʎʏʑʐʒʔʡʕʢǀǁǂǃˈˌːˑʼʴʰʱʲʷˠˤ˞↓↑→↗↘\'\u0329\'ᵻ'];
+  const id = new Map(symbols.map((s, i) => [s, i]));
+  const session = await ort.InferenceSession.create(readFileSync(model));
   const words = new RegExp(`\\b(${Object.keys(SAY).join('|')})\\b`);
-  async function sounds(text, accent) {
-    let out = '';
+  async function sounds(text) {
+    const out = [];
     for (const piece of text.split(/([,.!?;:]+)/)) {
-      if (/^[,.!?;:]/.test(piece)) { out = `${out.trimEnd()}${piece[0]} `; continue; }
-      for (const bit of piece.split(words)) if (SAY[bit]) out += `${SAY[bit]} `; else if (/\w/.test(bit)) {
-        let ipa = (await phonemize(bit.trim(), 'en-gb')).join(' ').trim();
-        if (accent) for (const [from, to] of indian) ipa = ipa.replace(from, to);
-        out += `${ipa} `;
-      }
+      if (/^[,.!?;:]/.test(piece)) { out.push(piece[0]); continue; }
+      for (const bit of piece.split(words)) if (SAY[bit]) out.push(SAY[bit]); else if (/\w/.test(bit)) out.push((await phonemize(bit.trim(), 'en-us')).join(' ').trim());
     }
-    return out.trim();
+    return out.join(' ');
   }
   let made = 0;
   for (const [n, j] of jobs.entries()) {
     if (n % of !== +part || existsSync(j.file)) continue;
-    const ids = [...await sounds(j.text, j.accent)].map((c) => vocab[c]).filter((x) => x !== undefined);
-    const bytes = readFileSync(`${model}/${j.voice}.bin`), row = Math.min(ids.length - 1, 509) * 1024;
-    const style = new Float32Array(bytes.buffer.slice(bytes.byteOffset + row, bytes.byteOffset + row + 1024));
-    const { waveform } = await session.run({ input_ids: new ort.Tensor('int64', BigInt64Array.from([0, ...ids, 0], BigInt), [1, ids.length + 2]), style: new ort.Tensor('float32', style, [1, 256]), speed: new ort.Tensor('float32', Float32Array.of(j.speed), [1]) });
-    const wave = Buffer.from(Float32Array.from(waveform.data).buffer);
-    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', '-', '-af', `asetrate=${RATE * j.pitch},aresample=${RATE},silenceremove=start_periods=1:start_threshold=-45dB,loudnorm=I=-15:TP=-1.5,aresample=${RATE}`, '-ac', '1', '-b:a', '40k', '-map_metadata', '-1', '-write_xing', '0', j.file], { input: wave });
+    const ids = [0, ...[...await sounds(j.text)].map((c) => id.get(c)).filter((x) => x !== undefined), 10, 0];
+    const raw = readFileSync(`${styles}/${j.voice}.npy`), body = raw.subarray(10 + raw.readUInt16LE(8)), all = new Float32Array(body.buffer.slice(body.byteOffset, body.byteOffset + body.length));
+    const row = Math.min(ids.length, all.length / 256 - 1) * 256;
+    const out = await session.run({ input_ids: new ort.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]), style: new ort.Tensor('float32', all.slice(row, row + 256), [1, 256]), speed: new ort.Tensor('float32', Float32Array.of(j.speed), [1]) });
+    const wave = Float32Array.from(out[session.outputNames[0]].data);
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', '-', '-filter_complex', alien(j), '-ac', '1', '-b:a', '40k', '-map_metadata', '-1', '-write_xing', '0', j.file], { input: Buffer.from(wave.buffer) });
     made++;
   }
   console.log(`part ${part}: ${made} recorded`);

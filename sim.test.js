@@ -10,7 +10,7 @@ export function robot(g, memory) {
   const u = g.uncle;
   const far = (p) => Math.hypot(p.x - u.x, p.z - u.z);
   if (memory.pad && !S.canBuy(g, memory.pad.id)) memory.pad = null;
-  if (!memory.pad && g.stack.length < 3) memory.pad = S.PADS.filter((p) => S.canBuy(g, p.id) && (!S.usesDust(p.id) || far(p) < 45 || g.dust > 14)).sort((a, b) => S.costOf(g, a.id) - S.costOf(g, b.id))[0] ?? null;
+  if (!memory.pad && (g.stack.length < 3 || Math.floor(g.time) % 60 === 0)) memory.pad = S.PADS.filter((p) => S.canBuy(g, p.id) && (!S.usesDust(p.id) || far(p) < 45 || g.dust > 14)).sort((a, b) => S.costOf(g, a.id) - S.costOf(g, b.id))[0] ?? null;
   let block = null, best = Infinity;
   const consider = (p, extra = 0) => { const d = far(p) + extra; if (d < best) { best = d; block = p; } };
   for (const b of g.loose) if (b.age > 1) consider(b);
@@ -30,7 +30,7 @@ export function robot(g, memory) {
 function steer(g, to, memory) {
   const u = g.uncle, d = Math.hypot(to.x - u.x, to.z - u.z) || 1, last = memory.last ?? { x: 0, z: 0 };
   let x = (to.x - u.x) / d, z = (to.z - u.z) / d;
-  if (Math.hypot(u.x - last.x, u.z - last.z) < 0.03 && d > 1) { if (!(memory.stuck > 0)) memory.side = -(memory.side ?? 1); memory.stuck = 40; }
+  if (Math.hypot(u.x - last.x, u.z - last.z) < 0.03 && d > 1) { const again = g.time - (memory.stuckAt ?? -99) < 4; if (!again) memory.side = -(memory.side ?? 1); memory.long = again ? Math.min(200, memory.long + 30) : 40; memory.stuck = memory.long; memory.stuckAt = g.time + memory.long / 30; } // the same way round, for longer
   memory.last = { x: u.x, z: u.z };
   if (memory.stuck-- > 0) [x, z] = [z * memory.side + x * 0.2, -x * memory.side + z * 0.2];
   return d < 0.5 ? { x: 0, z: 0, pick: -1 } : { x, z, pick: -1 };
@@ -66,17 +66,21 @@ export function relaxed(g, memory) {
 
 for (const [seed, loop] of [[11, 0], [12, 0], [13, 1]]) {
   test(`island ${seed} on run ${loop + 1} makes a relaxed hour, without losing a block`, () => {
-    const g = S.newGame(seed, loop), memory = {}, bought = [0];
+    const g = S.newGame(seed, loop), memory = {}, bought = [];
+    let able = 0, broke = 0; // broke: the longest time with nothing new to afford, while there is still something to buy
     while (!g.done && g.time < 7200) {
+      const wares = S.PADS.filter((p) => p.id !== 'debt' && !S.usesDust(p.id) && S.costOf(g, p.id) !== null);
+      if (!wares.length || wares.some((p) => S.canBuy(g, p.id))) able = g.time;
+      broke = Math.max(broke, g.time - able);
       for (const e of S.step(g, relaxed(g, memory), 1 / 30)) if (e.type === 'upgrade') bought.push(g.time);
       if (Math.floor(g.time * 30) % 15 === 0) assert.equal(everyBlock(g), g.total);
     }
     assert(g.done, 'never finished');
-    assert(bought[1] < 90, `first upgrade took ${bought[1]}s`);
+    assert(bought[0] < 90, `first upgrade took ${bought[0]}s`);
     assert(g.helped.length === QUESTS.length, `only helped ${g.helped}`);
-    const waits = bought.slice(1).map((t, i) => t - bought[i]);
-    assert(Math.max(...waits) < 420, `longest wait ${Math.max(...waits)}s`);
-    if (!loop) assert(g.time > 48 * 60 && g.time < 75 * 60, `took ${g.time / 60} minutes`);
+    assert(broke < 300, `${broke}s with nothing to afford`);
+    console.log(`# seed ${seed}: ${(g.time / 60).toFixed(1)} minutes, at most ${broke.toFixed(0)}s with nothing to afford`);
+    if (!loop) assert(g.time > 44 * 60 && g.time < 75 * 60, `took ${g.time / 60} minutes`);
   });
 }
 

@@ -10,7 +10,12 @@ export const LINES = {
     wish0: ['Everyone! Bring me ground.'], wish1: ['Everyone! Bring me stone.'], wish2: ['Everyone! Bring me gold.'], wish3: ['Everyone! Bring me crystal.'],
     wish5: ['Everyone! Bring me leaves.'], wish6: ['Everyone! Bring me wood.'], wish7: ['Everyone! Bring me water. In squares.'], wish8: ['Everyone! Bring me some air.'], wish9: ['Everyone! Bring me lava. Carefully.'], wish10: ['Everyone! Bring me ice.'],
     wishDone: ['Acceptable.', 'Good. Now more.', 'The tower thanks you. I do not.'],
-    wishFailed: ['I will remember this.'],
+    chapter1: ['Good morning, neighbours. You were asleep for a very long time.'],
+    chapter2: ['Do not worry about the wood. It only wants somebody to play with.'],
+    chapter3: ['Forty-seven? Why does everybody have one of those dark things on the ground? I do not have one.'],
+    chapter4: ['The hills were a blanket. Something is under the blanket.'],
+    chapter5: ['Nearly there. Can you hear it? It is counting the blocks with me.'],
+    shadow: ['Oh! It is mine! It does everything I do!'],
     shift: ['Shift over. Next shift starts now.', 'Very good. Again.', 'Look how high. Not high enough.'],
     woken: ['Another one is awake. Hand them a block.', 'Wake up, neighbour. You love lifting.'],
     pact: ['It is listening. Ask.', 'Work faster now.', 'It really likes you.'],
@@ -42,13 +47,14 @@ export const LINES = {
     title: ['A promotion! Is there more salary? No? Accha.', 'I am the king of the world! Assistant king.'],
     peek: ['Oh ho ho! So high! Who will clean this?', 'Arre, I can see my house from here!'],
     six: ['Six! Straight out of the village!', 'Did you see that? Tell everyone.'], hit: ['Good shot, uncle.'], miss: ['The sun was in my eyes.'],
-    questFailed: ['We never speak of this.'], goat: ['Come, goat. He says he has changed.'],
+    questFailed: ['We never speak of this.'], letter: ['Come home soon. Your soup is getting cold.', 'I left the lamp on for you. Every night.', 'The baby can walk now. She walks to the door.', 'We are not angry about the money.', 'Your chair is still here.'],
+    chapter1: ['I only came out for milk. Now I am in a story.'], chapter2: ['A haunted wood. Of course. Why not.'], goat: ['Come, goat. He says he has changed.'],
   },
   villager: {
     carry: ['Give it to me, brother.', 'I had a bakery once.', 'My arms are asleep, but I am not.', 'Is it morning yet?'],
     pass: ['Keep moving, forty-seven.', 'New uncle? Lift with the knees.', 'We have always been building it. I think.', 'My grandmother carried this same block.', 'Do not look at the child. Just lift.', 'Nice belly. Good storage.', 'I dreamed about stairs again.'],
-    thanks: ['Thank you, uncle. Now back to work.', 'You are a good man, forty-seven.', 'Wonderful! The child did not see anything.'],
-    ...Object.fromEntries(QUESTS.map((q, i) => [`quest${i}`, [q.text]])),
+    thanks: ['Thank you, uncle. Now back to work.', 'Lunch! You are a good man, forty-seven.'],
+    ...Object.fromEntries(QUESTS.flatMap((q, i) => [[`quest${i}`, [q.text]], [`done${i}`, [q.done]]])),
   },
   murmur: {
     stone0: ['We did not find these hills. We made them. Every family carried stones, for forty years.'],
@@ -60,12 +66,13 @@ export const LINES = {
     stone6: ['If the hills are ever moved, build upward. It does not want revenge. It only wants to see the sky.'],
   },
 };
-// The recorded voices each speaker can have, how fast they talk, and how far their pitch is shifted.
+// How each speaker is recorded: which KittenTTS voices, how fast, how far the pitch goes up, and how much they wobble.
 export const VOICES = {
-  child: { styles: ['hf_beta'], speed: 0.88, pitch: 1.2 },
-  uncle: { styles: ['hm_omega'], speed: 0.95, pitch: 0.92 },
-  villager: { styles: ['hm_psi', 'hf_alpha', 'hf_beta', 'hm_omega'], speed: 0.95, pitch: 1 },
-  murmur: { styles: ['bf_lily'], speed: 0.85, pitch: 0.86 },
+  child: { styles: ['expr-voice-5-f'], speed: 0.82, pitch: 1.42, wobble: 0.32, buzz: 0.2 },
+  uncle: { styles: ['expr-voice-5-m'], speed: 0.8, pitch: 1.24, wobble: 0.26, buzz: 0.3 },
+  villager: { styles: ['expr-voice-4-m', 'expr-voice-3-f', 'expr-voice-4-f', 'expr-voice-2-m', 'expr-voice-2-f', 'expr-voice-3-m'], speed: 0.84, pitch: 1.36, wobble: 0.3, buzz: 0.25 },
+  murmur: { styles: ['expr-voice-2-f'], speed: 0.72, pitch: 0.8, wobble: 0.4, buzz: 0.45 },
 };
+export const ASKERS = [1, 2, 0, 4, 3, 5, 0, 2, 3, 1, 5, 4]; // which villager voice each quest giver has
 // Words the pronunciation dictionary doesn't know.
-export const SAY = { Arre: 'ˈəɾeː', arre: 'ˈəɾeː', Accha: 'ˈətʃːaː', beta: 'bˈeːʈaː', Bas: 'bˈəs', bas: 'bˈəs', chappal: 'tʃˈəpːəl', roti: 'ɾˈoːʈiː', masala: 'məsˈaːlaː', samosa: 'səmˈoːsaː', rupees: 'ɾʊpˈiːz', Sharma: 'ʃˈəɾmaː', ho: 'hˈoː' };
+export const SAY = { Arre: 'ɑɹˈeɪ', arre: 'ɑɹˈeɪ', Accha: 'ˈɑtʃɑː', beta: 'bˈeɪtɑː', Bas: 'bˈʌs', bas: 'bˈʌs', chappal: 'tʃˈɑːpəl', roti: 'ɹˈoʊtiː', sahib: 'sˈɑːhɪb', Kindly: 'kˈaɪndli' };
