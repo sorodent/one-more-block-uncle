@@ -177,10 +177,10 @@ function float(text, x, y, z, className = '') {
 // ---------- What they say ----------
 let speech = { until: 0, who: null, next: 14, at: null };
 let chatter = 0;
-function say(who, group, { at = null, seconds, text = any(LINES[who][group]), note = '', variant = 0, volume = 1 } = {}) {
+function say(who, group, { at = null, seconds, text = any(LINES[who][group]), note = '', variant = 0, volume = 1, bubble = true } = {}) {
   const long = seconds ?? 2 + text.length * 0.05;
   $('bubble').replaceChildren(text, ...(note ? [Object.assign(document.createElement('small'), { textContent: note })] : []));
-  $('bubble').className = `${who} show`;
+  $('bubble').className = bubble ? `${who} show` : who; // no bubble when the words are already on screen
   speech = { until: clock + long, who, at, next: clock + long + 10 + Math.random() * 10 };
   const from = at ?? (who === 'child' ? kid : you);
   V.speak(text, who, { variant, volume, pan: (from.x - camera.position.x) / 25 });
@@ -419,7 +419,7 @@ function react(e) {
     case 'questStep': {
       chime(e.n * 2, 0.25); sound('bell', e.item === 'bell' ? 0.8 : 0.3, 1 + e.n * 0.08); burst(e.x, 1.4, e.z, 0xffd84a, 26, 6); ring(e.x, e.z, 3, 0xffd23f);
       if (e.item === 'goat' && e.n === 1) say('uncle', 'goat');
-      else if (e.item === 'letter') say('villager', 'letter', { text: LINES.villager.letter[e.n - 1], seconds: 5 });
+      else if (e.item === 'letter') say('uncle', 'letter', { text: LINES.uncle.letter[e.n - 1], seconds: 5 });
       else float(e.item === 'shadow' ? (e.n < e.of ? 'It ran away, giggling' : 'It takes your hand') : `${e.n} of ${e.of}`, e.x, 2.8, e.z, 'big');
       if (g.quest && headHome(g)) slip(QUESTS[g.quest.i].title, `Now go back to ${QUESTS[g.quest.i].who}.`);
       break;
@@ -958,7 +958,7 @@ function hint() {
 let hudAt = 0, passing = 25;
 function hud() {
   drawOffer();
-  if (g.offer?.type === 'quest' && once(`asked${g.offer.i}`)) say('villager', `quest${g.offer.i}`, { at: { x: QUESTS[g.offer.i].x, y: 2, z: QUESTS[g.offer.i].z } });
+  if (g.offer?.type === 'quest' && once(`asked${g.offer.i}`)) say('villager', `quest${g.offer.i}`, { bubble: false, at: { x: QUESTS[g.offer.i].x, y: 2, z: QUESTS[g.offer.i].z } });
   if (clock > passing && !g.quest && clock > speech.until + 1) { const h = g.crew.find((c) => far(c, g.uncle) < 5); if (h) { passing = clock + 22 + Math.random() * 20; say('villager', 'pass', { at: { x: h.x, y: 2, z: h.z }, variant: h.name % 2, volume: 0.8 }); } }
   if (clock - comboAt > 0.8) $('combo').className = '';
   if (clock > chapterUntil) $('chapter').className = '';
@@ -991,7 +991,7 @@ function hud() {
   document.body.classList.toggle('spelled', !!g.active);
   const here = REGIONS.filter((r) => far(r, g.uncle) < r.r).sort((a, b) => far(a, g.uncle) / a.r - far(b, g.uncle) / b.r)[0];
   if (here && here !== region) { region = here; regionAt = clock; $('place').firstChild.textContent = here.name; $('place').lastChild.textContent = here.note; }
-  $('place').classList.toggle('show', clock - regionAt < 2.6 && g.time > 6 && !g.collector);
+  $('place').classList.toggle('show', clock - regionAt < 2.6 && clock > chapterUntil && g.time > 6 && !g.collector);
   drawMap($('chart'), g.uncle.x, g.uncle.z, 90, false);
 }
 
