@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>One More Block, Uncle!</title>
-  <meta name="description" content="A magical child wants a tower. You are a middle-aged uncle with a belly. Move an entire mountain, starting with your bare hands.">
+  <meta name="description" content="A magical child wants a tower. You are a middle-aged uncle with a belly. Move three hills, starting with your bare hands.">
   <meta name="darkreader-lock">
   <meta name="theme-color" content="#7cc6e8">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23b5793f' d='M4 18h11v11H4z'/><path fill='%239aa3ad' d='M17 18h11v11H17z'/><path fill='%238a2be2' d='M10 5h11v11H10z'/></svg>">
@@ -12,31 +12,80 @@
 </head>
 <body>
   <canvas id="view"></canvas>
-  <div id="hexed"></div>
+  <div id="spell"></div>
   <div id="labels"></div>
   <div id="floats" aria-hidden="true"></div>
   <p id="bubble" role="status"></p>
 
+  <div id="wipe"></div>
+  <div id="tall"><b></b><span></span></div>
+
   <div id="hud" hidden>
     <div id="tower"><b id="height"></b><div class="bar"><i id="progress"></i></div><span id="left"></span></div>
-    <div id="purse"><span id="coins"></span><span id="dust"></span></div>
-    <div id="menu"><button id="mute" type="button">Sound on</button><button id="reset" type="button">Start over</button></div>
-    <p id="wish"></p>
+    <div id="purse"><span id="coins"></span><span id="dust"></span><span id="rank"></span><span id="tea"></span></div>
+    <div id="menu"><button data-open="settings" type="button">Menu</button><button id="notes" type="button">Notebook</button></div>
+    <p id="wish"><img alt=""><span></span></p>
+    <p id="quest"></p>
+    <h2 id="place"><b></b><span></span></h2>
+    <p id="combo" aria-hidden="true"></p>
+    <div id="slip" role="status"></div>
+    <canvas id="chart" width="180" height="180" aria-label="Map of the area around you"></canvas>
+    <div id="marker"><i></i><span></span></div>
     <p id="goal"></p>
+    <div id="offer"><p><b></b><span></span></p><div></div></div>
     <div id="powers">
       <button id="slam" type="button"><b>Belly slam</b><span>Space</span></button>
-      <button id="hex" type="button"><b>Hex</b><span>E</span></button>
+      <div id="asks"><div id="pacts"></div><button id="murmur" type="button"><b>Murmur</b><span>E</span></button></div>
     </div>
     <div id="stick"><i></i></div>
   </div>
 
-  <section id="card">
-    <h1>One More Block, Uncle!</h1>
-    <p id="story">A magical child wants a tower. The whole village is under a spell. You are the uncle with the bad back, and that mountain isn't going to move itself.</p>
-    <p id="keys"><b>Move:</b> WASD, arrows, or drag. <b>Belly slam:</b> Space. Digging happens by itself.</p>
-    <div id="buttons"><button id="start" type="button" autocomplete="off" disabled>Loading…</button></div>
-    <p id="credits">Made by Claude. Models by KayKit, sounds by rubberduck and Kenney (all CC0).</p>
+  <main id="title">
+    <h1 id="logo" aria-label="One More Block, Uncle!"></h1>
+    <p>The whole village is building a tower for a magical child. Nobody knows why. You are worker 47.</p>
+    <nav>
+      <button id="continue" type="button" disabled hidden>Continue<small></small></button>
+      <button id="new" type="button" disabled>New tower</button>
+      <button data-open="help" type="button">How to play</button>
+      <button data-open="settings" type="button">Settings</button>
+      <button data-open="credits" type="button">Credits</button>
+    </nav>
+    <div id="swatches"></div>
+  </main>
+
+  <section id="card" hidden>
+    <h1></h1>
+    <p id="story"></p>
+    <p id="keys"></p>
+    <div id="buttons"></div>
   </section>
+
+  <dialog id="help"><h2>How to play</h2>
+    <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows, or drag: walk. <kbd>F</kbd>: buy, use, help. <kbd>Space</kbd>: belly slam. <kbd>E</kbd>: ask the Murmur. <kbd>N</kbd>: notebook. <kbd>P</kbd>: menu.</p>
+    <ul id="tips"></ul><button data-close type="button">Got it</button></dialog>
+  <dialog id="settings"><h2>Settings</h2>
+    <label>Music <input id="level-music" type="range" min="0" max="100"></label>
+    <label>Sounds <input id="level-sound" type="range" min="0" max="100"></label>
+    <label>Voices <input id="level-voice" type="range" min="0" max="100"></label>
+    <p class="no">The game saves by itself every few seconds.</p>
+    <button data-close type="button">Back</button><button data-open="help" type="button">How to play</button><button id="quit" type="button">Save and quit to title</button></dialog>
+  <dialog id="credits"><h2>Credits</h2>
+    <p>Made by Claude, from an idea by a friend with a good uncle.</p>
+    <p>Voices recorded with Kokoro-82M (Apache 2.0). Models by KayKit, sounds by rubberduck and Kenney (all CC0). Lilita One font (OFL). Drawn with three.js (MIT). Film quotes are jokes, not clips.</p>
+    <button data-close type="button">Back</button></dialog>
+  <dialog id="book">
+    <h2>The uncle's notebook</h2>
+    <canvas id="atlas" width="560" height="560" aria-label="Map of the island"></canvas>
+    <h3>Blocks carried</h3>
+    <ul id="ledger"></ul>
+    <h3 id="favours"></h3>
+    <ul id="favourlist"></ul>
+    <h3 id="fishes"></h3>
+    <ul id="fishlist"></ul>
+    <h3 id="whispers"></h3>
+    <ol id="stonelist"></ol>
+    <button id="shut" type="button">Back to work</button>
+  </dialog>
   <script type="module" src="main.js"></script>
 </body>
 </html>
