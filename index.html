@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>One More Block, Uncle!</title>
+  <meta name="description" content="A magical child wants a tower. You are a middle-aged uncle with a belly. Move an entire mountain, starting with your bare hands.">
+  <meta name="theme-color" content="#7cc6e8">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23b5793f' d='M4 18h11v11H4z'/><path fill='%239aa3ad' d='M17 18h11v11H17z'/><path fill='%238a2be2' d='M10 5h11v11H10z'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="hexed"></div>
+  <div id="labels"></div>
+  <div id="floats" aria-hidden="true"></div>
+  <p id="bubble" role="status"></p>
+
+  <div id="hud" hidden>
+    <div id="tower"><b id="height"></b><div class="bar"><i id="progress"></i></div><span id="left"></span></div>
+    <div id="purse"><span id="coins"></span><span id="dust"></span></div>
+    <div id="menu"><button id="mute" type="button">Sound on</button><button id="reset" type="button">Start over</button></div>
+    <p id="wish"></p>
+    <p id="goal"></p>
+    <div id="powers">
+      <button id="slam" type="button"><b>Belly slam</b><span>Space</span></button>
+      <button id="hex" type="button"><b>Hex</b><span>E</span></button>
+    </div>
+    <div id="stick"><i></i></div>
+  </div>
+
+  <section id="card">
+    <h1>One More Block, Uncle!</h1>
+    <p id="story">A magical child wants a tower. The whole village is under a spell. You are the uncle with the bad back, and that mountain isn't going to move itself.</p>
+    <p id="keys"><b>Move:</b> WASD, arrows, or drag. <b>Belly slam:</b> Space. Digging happens by itself.</p>
+    <div id="buttons"><button id="start" type="button" disabled>Loading…</button></div>
+    <p id="credits">Made by Claude. Models by KayKit, sounds by rubberduck and Kenney (all CC0).</p>
+  </section>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

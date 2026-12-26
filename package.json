@@ -1,0 +1,1 @@
+{ "name": "one-more-block-uncle", "private": true, "type": "module", "scripts": { "test": "./test.sh" } }
